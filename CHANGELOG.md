@@ -2,6 +2,12 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
+## [Unreleased]
+
+### Changed
+
+- **AGENTS.md 的角色口径改为四级 agentLeader / projLeader / agentWorker / projWorker**（2026-12-18）。为什么：用户当日重定义全团队会话角色——`subLeader` 更名 `projLeader`，`Worker` 按所属项目拆成 `agentWorker` / `projWorker`，子项目会话改用 `<项目名>-projLeader` / `<项目名>-projWorker` 命名、不用负责人名字；本仓 2026-11-25 的三级口径已过期。改了什么：`AGENTS.md`「你的角色」节把本项目主工作区 main 的角色改为 projLeader、非 main 分支 worktree 改为 projWorker，规则索引表的术语同步。回归检查：只改角色表述，项目硬约束、验证要求、测试只读约定一字未动；版本号不动（文档类改动，不触发 bump / 发版）。
+
 ## [0.0.13] - 2026-11-25
 
 ### Changed
