@@ -2,7 +2,11 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
-## [Unreleased]
+## [0.0.14] - 2026-12-18
+
+### Fixed
+
+- **模型目录漂移修好了 CI 红灯**（2026-12-18）。为什么：`packages/ai` 的 build 每次从 models.dev 重新生成 `providers/data/`，上游下线 / 改名一批 id 后 `npm run check` 的 `tsgo --noEmit` 报 107 个类型错误，`build-check-test` 是 required check，于是自 2026-12-14 起所有 PR（含只改文档的 #86）都被挡住。改了什么：测试里的下架 id 换成当前目录对应的模型；前提已消失的断言按今天的目录重写（z.ai Coding Plan 全部有等价价、Together 没有 `reasoning_effort` 路由、Groq Qwen 不再映射成 `default`、Sonnet 4.6 支持 `max`）；生成器补上 `opencode:deepseek-v4.1-flash-fast` / `-ultra-fast` 的长缓存排除；`coding-agent` 默认模型表里 Cloudflare 两个 provider 的旧默认 id 换成 `@cf/openai/gpt-oss-120b`。详见 `packages/ai/CHANGELOG.md` 与 PR #87。回归检查：`tsgo` 0 错误、`biome check` 干净、`packages/ai` 与 `packages/coding-agent` 全量测试（无 provider key，与 CI 同条件）通过；`npm run build` 通过。
 
 ### Changed
 
