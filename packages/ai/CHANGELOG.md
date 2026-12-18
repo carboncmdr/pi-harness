@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **测试与默认模型跟进 2026-12-18 的模型目录**（这一轮漂移从 2026-12-14 起把所有 PR 挡在 `build-check-test` 上）。为什么：`packages/ai` 的 build 每次从 models.dev 重新生成 `providers/data/`，上游下线 / 改名一批 id 后 `tsgo --noEmit` 报 107 个 TS2345（`glm-5.2`、`glm-5.2-highspeed`、`claude-sonnet-4-5`、`gpt-5-mini`、`zai-org/GLM-5.2-Fast`、`@cf/moonshotai/kimi-k2.6` 等）。改了什么：① 测试里的下架 id 换成当前目录里对应的模型（`claude-sonnet-4-6`、`gpt-5.4-mini`、`glm-5.3`、`glm-5.3-flash`、`gemini-3.5-flash`、`mistral-large-2512`、`qwen3.8-27b`、`zai-org/GLM-5.3-Fast`、`@cf/openai/gpt-oss-120b`、`hy4` 等）；② 前提已消失的断言按今天的目录重写——z.ai Coding Plan 现在每条路由都有 API 等价价格（原「零成本」用例改为核对等价价）、Together 已没有任何模型走 `reasoning_effort`（只保留 `reasoning` 对象形态）、Groq 的 Qwen 不再映射成 `default`（用例删除）、Claude Sonnet 4.6 支持 `max`、zai-coding-cn 的 GLM-5.4 换成新的价格与上下文；③ 生成器把 `opencode:deepseek-v4.1-flash-fast` / `-ultra-fast` 补进 `OPENCODE_OPENAI_COMPLETIONS_LONG_CACHE_RETENTION_UNSUPPORTED_MODELS`（新路由同样拒绝长缓存）；④ Anthropic 自适应思考白名单加 `mythos-5`。验证：`tsgo --noEmit` 0 错误；`biome check` 干净；`packages/ai` 全量 `vitest --run`（无 provider key，与 CI 同条件）1074 passed / 861 skipped；`npm run build` 通过。
+
 ## [0.0.13] - 2026-11-25
 
 ### Fixed

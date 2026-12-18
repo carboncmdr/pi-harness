@@ -161,7 +161,7 @@ describe("Google thinking level maps", () => {
 	});
 
 	it.each(googleAdapters)("disables Gemini 2.5 thinking when reasoning is omitted on $name", async ({ capture }) => {
-		const payload = await capture("gemini-2.5-flash", {});
+		const payload = await capture("gemini-3.5-flash", {});
 
 		expect(payload.config?.thinkingConfig).toEqual({ thinkingBudget: 0 });
 	});

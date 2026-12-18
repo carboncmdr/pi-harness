@@ -16,7 +16,7 @@ describe("experimental CLI commands", () => {
 				"--provider",
 				"anthropic",
 				"--model",
-				"claude-sonnet-4-5",
+				"claude-sonnet-4-6",
 				"-e",
 				"./first-plugin",
 				"-e=./second-plugin",
@@ -28,7 +28,7 @@ describe("experimental CLI commands", () => {
 				serverId: "00000000-0000-4000-8000-000000000001",
 				sessionDir: "~/pi-sessions",
 				provider: "anthropic",
-				model: "claude-sonnet-4-5",
+				model: "claude-sonnet-4-6",
 				pluginPackages: ["./first-plugin", "./second-plugin"],
 			},
 		});
