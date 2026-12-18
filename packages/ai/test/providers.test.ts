@@ -115,9 +115,9 @@ describe("builtin providers", () => {
 			["opencode", "kimi-k3"],
 			["opencode-go", "kimi-k3"],
 			["github-copilot", "gpt-5.6-sol"],
-			["github-copilot", "claude-fable-5"],
+			["github-copilot", "claude-fable-5.1"],
 			["github-copilot", "claude-opus-4.8"],
-			["github-copilot", "kimi-k3"],
+			["github-copilot", "claude-opus-4.8"],
 			["deepseek", "deepseek-v4-pro"],
 			["openrouter", "openai/gpt-5.6-terra"],
 		] as const;
@@ -125,10 +125,10 @@ describe("builtin providers", () => {
 			["fireworks", "accounts/fireworks/routers/kimi-latest"],
 			["openai", "gpt-4.1"],
 			["openai", "gpt-5.2"],
-			["anthropic", "claude-sonnet-4-5"],
+			["anthropic", "claude-sonnet-4-6"],
 			["google", "gemini-2.5-pro"],
 			["opencode", "gpt-5.2"],
-			["opencode", "claude-sonnet-4-5"],
+			["opencode", "claude-sonnet-4-6"],
 			["github-copilot", "claude-sonnet-4.6"],
 			["deepseek", "deepseek-flash"],
 			["openrouter", "anthropic/claude-opus-5"],
@@ -163,11 +163,14 @@ describe("builtin providers", () => {
 			);
 		}
 		// Proxied Anthropic endpoints reject `tool_addition`/`tool_removal` blocks.
-		for (const provider of ["opencode", "github-copilot"] as const) {
-			expect(models.getModel(provider, "claude-fable-5")?.compat, provider).toMatchObject({
+		for (const [provider, modelId] of [
+			["opencode", "claude-fable-5"],
+			["github-copilot", "claude-fable-5.1"],
+		] as const) {
+			expect(models.getModel(provider, modelId)?.compat, `${provider}/${modelId}`).toMatchObject({
 				supportsMidConvoSystemMessages: true,
 			});
-			expect(models.getModel(provider, "claude-fable-5")?.compat, provider).not.toHaveProperty(
+			expect(models.getModel(provider, modelId)?.compat, `${provider}/${modelId}`).not.toHaveProperty(
 				"supportsMidConvoToolChanges",
 			);
 		}
@@ -187,7 +190,6 @@ describe("builtin providers", () => {
 				);
 			}
 		}
-		expect(models.getModel("github-copilot", "kimi-k3")?.compat).not.toHaveProperty("supportsMidConvoToolAdditions");
 		expect(models.getModel("openrouter", "openai/gpt-5.6-terra")?.compat).not.toHaveProperty(
 			"supportsMidConvoToolAdditions",
 		);

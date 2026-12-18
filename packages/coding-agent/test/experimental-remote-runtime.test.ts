@@ -31,7 +31,7 @@ const clients = new Set<Client>();
 const directories = new Set<string>();
 const fauxWorkerEntryUrl = new URL("fixtures/faux-session-worker.ts", import.meta.url);
 const realSpawnInternalProcess = processRuntime.spawnInternalProcess;
-const sessionWorkerModel = { provider: "anthropic", model: "claude-sonnet-4-5" } as const;
+const sessionWorkerModel = { provider: "anthropic", model: "claude-sonnet-4-6" } as const;
 const SecondPluginService = defineService<{ read(context: Context): Promise<string> }>("test.second-plugin");
 let agentDir: string;
 
@@ -367,7 +367,7 @@ describe("experimental durable server composition", () => {
 		expect(secondServices.attachment.value).toEqual({ status: "attached", sessionId: "demo-1" });
 		expect(firstModels.state.value?.configuration.model).toEqual({
 			provider: "anthropic",
-			modelId: "claude-sonnet-4-5",
+			modelId: "claude-sonnet-4-6",
 		});
 		expect(secondModels.state.value).toEqual(firstModels.state.value);
 		const previousThinking = firstModels.state.value!.configuration.thinkingLevel;
@@ -470,7 +470,7 @@ describe("experimental durable server composition", () => {
 			expect(server.session.attachment.value).toEqual({ status: "attached", sessionId: "demo-1" });
 			expect(server.models.state.value?.configuration.model).toEqual({
 				provider: "anthropic",
-				modelId: "claude-sonnet-4-5",
+				modelId: "claude-sonnet-4-6",
 			});
 		} finally {
 			await clientRuntime.dispose();
@@ -516,7 +516,7 @@ describe("experimental durable server composition", () => {
 			expect(services.attachment.value).toEqual({ status: "attached", sessionId: "demo-1" });
 			expect(models.state.value?.configuration.model).toEqual({
 				provider: "anthropic",
-				modelId: "claude-sonnet-4-5",
+				modelId: "claude-sonnet-4-6",
 			});
 		} finally {
 			releaseDelay();

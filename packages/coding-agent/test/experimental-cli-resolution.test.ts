@@ -21,7 +21,7 @@ describe("experimental CLI command composition", () => {
 				"--provider",
 				"anthropic",
 				"--model",
-				"claude-sonnet-4-5",
+				"claude-sonnet-4-6",
 			],
 			{ runServer, runClient: vi.fn(() => undefined) },
 		);
@@ -31,7 +31,7 @@ describe("experimental CLI command composition", () => {
 			serverId: "00000000-0000-4000-8000-000000000001",
 			sessionDir: "./sessions",
 			provider: "anthropic",
-			model: "claude-sonnet-4-5",
+			model: "claude-sonnet-4-6",
 		};
 		expect(result).toEqual({ ok: true, command });
 		expect(runServer).toHaveBeenCalledWith(command);

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **默认模型表跟进 2026-12-18 的模型目录：Cloudflare 两个 provider 的默认 id 换成仍在下发目录里的模型**。为什么：`defaultModelPerProvider` 的 `cloudflare-workers-ai: "@cf/moonshotai/kimi-k2.6"` 与 `cloudflare-ai-gateway: "workers-ai/@cf/moonshotai/kimi-k2.6"` 在上游目录里已不存在，`model-resolver.test.ts` 的「built-in defaults exist in generated provider catalogs」失败，`/model` 默认解析也拿不到模型。改了什么：两者分别改为 `@cf/openai/gpt-oss-120b` 与 `workers-ai/@cf/openai/gpt-oss-120b`；测试里的 `claude-sonnet-4-5` 用例 id 改为 `claude-sonnet-4-6`（下架 id）。验证：`model-resolver.test.ts` 51 条通过，`tsgo --noEmit` 0 错误，`npm run build` 后全量 `vitest --run` 通过。
+
 ## [0.0.13] - 2026-11-25
 
 ### Fixed
