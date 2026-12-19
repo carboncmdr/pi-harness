@@ -100,7 +100,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/xhqing/pi-harness.git",
+		"url": "git+https://github.com/carboncmdr/pi-harness.git",
 		"directory": "packages/coding-agent"
 	},
 	"engines": {

@@ -4,7 +4,7 @@
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/xhqing/pi-harness/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/xhqing/pi-harness?style=flat-square" /></a>
+  <a href="https://github.com/carboncmdr/pi-harness/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/carboncmdr/pi-harness?style=flat-square" /></a>
   <a href="./LICENSE.md"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" /></a>
 </p>
 
@@ -101,14 +101,14 @@ pi-alt    # ~/.pi-alt/agent + .pi-alt/
 
 MIT 许可证——见 [LICENSE.md](LICENSE.md)。
 
-Copyright (c) 2025 Mario Zechner（原 Pi 项目）。Copyright (c) 2026 xhqing and contributors（本分叉）。
+Copyright (c) 2025 Mario Zechner（原 Pi 项目）。Copyright (c) 2026 carboncmdr and contributors（本分叉）。
 
 本仓库部分内容源自 [earendil-works/pi](https://github.com/earendil-works/pi)，于 2026-09-19 断开分叉；该部分内容保留原作者版权与 MIT 声明。
 
 ### 署名方式
 
-引用本项目时请署名到项目而非个人：注明仓库地址（`https://github.com/xhqing/pi-harness`），并保留 [LICENSE.md](LICENSE.md) 中的版权声明。
+引用本项目时请署名到项目而非个人：注明仓库地址（`https://github.com/carboncmdr/pi-harness`），并保留 [LICENSE.md](LICENSE.md) 中的版权声明。
 
 ### 项目地址引用
 
-仓库地址：`https://github.com/xhqing/pi-harness`
+仓库地址：`https://github.com/carboncmdr/pi-harness`

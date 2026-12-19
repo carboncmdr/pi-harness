@@ -60,7 +60,7 @@ function createRepo() {
 }
 
 function extract(root, args) {
-	const result = spawnSync(process.execPath, [SCRIPT, "extract", "--repo", "xhqing/pi-harness", ...args], {
+	const result = spawnSync(process.execPath, [SCRIPT, "extract", "--repo", "carboncmdr/pi-harness", ...args], {
 		cwd: root,
 		encoding: "utf8",
 	});
@@ -79,7 +79,7 @@ test("prefers the root changelog section for a released version", () => {
 		const notes = extractStdout(root, ["--version", "1.2.3", "--tag", "v1.2.3"]);
 		assert.match(notes, /Root entry with a \[linked file\]/);
 		assert.doesNotMatch(notes, /Package entry/);
-		assert.match(notes, /https:\/\/github\.com\/xhqing\/pi-harness\/blob\/v1\.2\.3\/packages\/ai\/src\/foo\.ts/);
+		assert.match(notes, /https:\/\/github\.com\/carboncmdr\/pi-harness\/blob\/v1\.2\.3\/packages\/ai\/src\/foo\.ts/);
 	} finally {
 		rmSync(root, { force: true, recursive: true });
 	}
@@ -92,7 +92,7 @@ test("falls back to the package changelog and resolves links against the package
 		assert.match(notes, /Package-only historical entry/);
 		assert.match(
 			notes,
-			/https:\/\/github\.com\/xhqing\/pi-harness\/blob\/v1\.2\.1\/packages\/coding-agent\/src\/bar\.ts/,
+			/https:\/\/github\.com\/carboncmdr\/pi-harness\/blob\/v1\.2\.1\/packages\/coding-agent\/src\/bar\.ts/,
 		);
 	} finally {
 		rmSync(root, { force: true, recursive: true });

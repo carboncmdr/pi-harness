@@ -2,6 +2,12 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
+## [Unreleased]
+
+### Changed
+
+- **仓库地址里的用户名从 `xhqing` 换成 `carboncmdr`**（2026-12-19，[#89](https://github.com/carboncmdr/pi-harness/issues/89)）。为什么：GitHub 账号改名后，`pi` 启动时的升级提示仍打印旧地址 `https://github.com/xhqing/pi-harness/releases`（旧路径访问 GitHub API 只会拿到 301 重定向，功能没立刻坏，但文案指向旧用户名是错的）。改了什么：更新检查端点（`LATEST_VERSION_URL` / `FORK_RELEASES_URL`）、changelog 链接、下载提示、installer 提示，以及 README / README_cn / LICENSE / 各 workspace `package.json` 的 `repository.url` 一律换成新用户名；新路径的 `releases/latest` 直接 200，不再依赖重定向。回归检查：断言旧用户名的 `version-check.test.ts` / `package-command-paths.test.ts` / `release-notes.test.mjs` 同步更新并通过。
+
 ## [0.0.14] - 2026-12-18
 
 ### Fixed
