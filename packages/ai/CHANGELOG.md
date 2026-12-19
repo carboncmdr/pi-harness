@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **测试里的 OpenRouter 视觉模型 id 跟进 2026-12-19 的目录：`z-ai/glm-4.5v` 换成 `z-ai/glm-4.6v`**。为什么：上游 models.dev 下架了 `z-ai/glm-4.5v`，build 重新生成 `providers/data/` 后 `tsgo --noEmit` 在 `image-tool-result.test.ts` 与 `stream.test.ts` 各报一条 TS2345，`build-check-test` 变成红灯、所有 PR 被挡。改了什么：两处 `getModel("openrouter", "z-ai/glm-4.5v")` 与对应的用例标题改为 `z-ai/glm-4.6v`（今天目录里仍带 image 输入的视觉模型）。验证：本地对今天目录重新生成数据后 `tsgo --noEmit` 0 错误。
+
 ## [0.0.14] - 2026-12-18
 
 ### Fixed
