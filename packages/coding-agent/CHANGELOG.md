@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **更新提示里的仓库地址改用新用户名 `carboncmdr`**（2026-12-19，[#89](https://github.com/carboncmdr/pi-harness/issues/89)）。为什么：GitHub 账号 `xhqing` 改名为 `carboncmdr` 后，启动时的升级提示仍打印 `https://github.com/xhqing/pi-harness/releases`。改了什么：`LATEST_VERSION_URL` 与 `FORK_RELEASES_URL`（`src/utils/version-check.ts`）、changelog 链接（`src/modes/interactive/interactive-mode.ts`）、下载提示（`src/config.ts`）、installer 提示（`src/package-manager-cli.ts`）均改用新用户名。回归检查：`version-check.test.ts`、`package-command-paths.test.ts` 的断言同步更新并通过。
+
 ## [0.0.14] - 2026-12-18
 
 ### Fixed

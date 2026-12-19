@@ -4,6 +4,10 @@ Root-level changelog and version baseline for the standalone fork. The root vers
 
 ## [Unreleased]
 
+### Changed
+
+- **仓库地址里的用户名从 `xhqing` 换成 `carboncmdr`**（2026-12-19，[#89](https://github.com/carboncmdr/pi-harness/issues/89)）。为什么：GitHub 账号改名后，`pi` 启动时的升级提示仍打印旧地址 `https://github.com/xhqing/pi-harness/releases`（旧路径访问 GitHub API 只会拿到 301 重定向，功能没立刻坏，但文案指向旧用户名是错的）。改了什么：更新检查端点（`LATEST_VERSION_URL` / `FORK_RELEASES_URL`）、changelog 链接、下载提示、installer 提示，以及 README / README_cn / LICENSE / 各 workspace `package.json` 的 `repository.url` 一律换成新用户名；新路径的 `releases/latest` 直接 200，不再依赖重定向。回归检查：断言旧用户名的 `version-check.test.ts` / `package-command-paths.test.ts` / `release-notes.test.mjs` 同步更新并通过。
+
 ### Fixed
 
 - **模型目录漂移又把 CI 挡红了（2026-12-19）**。为什么：models.dev 今天下架了 OpenRouter 的 `z-ai/glm-4.5v`，build 重新生成 `providers/data/` 后 `tsgo --noEmit` 在 `packages/ai/test/image-tool-result.test.ts` 与 `stream.test.ts` 各报一条 TS2345，`build-check-test` 是 required check，所有 PR 被挡。改了什么：两处测试改为今天目录里仍带 image 输入的 `z-ai/glm-4.6v`。详见 `packages/ai/CHANGELOG.md`。回归检查：本地重新生成模型数据后 `tsgo --noEmit` 0 错误。
