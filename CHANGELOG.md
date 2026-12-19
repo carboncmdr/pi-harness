@@ -2,6 +2,12 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
+## [Unreleased]
+
+### Fixed
+
+- **模型目录漂移又把 CI 挡红了（2026-12-19）**。为什么：models.dev 今天下架了 OpenRouter 的 `z-ai/glm-4.5v`，build 重新生成 `providers/data/` 后 `tsgo --noEmit` 在 `packages/ai/test/image-tool-result.test.ts` 与 `stream.test.ts` 各报一条 TS2345，`build-check-test` 是 required check，所有 PR 被挡。改了什么：两处测试改为今天目录里仍带 image 输入的 `z-ai/glm-4.6v`。详见 `packages/ai/CHANGELOG.md`。回归检查：本地重新生成模型数据后 `tsgo --noEmit` 0 错误。
+
 ## [0.0.14] - 2026-12-18
 
 ### Fixed
