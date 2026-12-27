@@ -1,0 +1,169 @@
+# Changelog
+
+Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
+
+## [0.0.15] - 2026-12-19
+
+### Changed
+
+- **仓库地址里的用户名从 `xhqing` 换成 `carboncmdr`**（2026-12-19，[#89](https://github.com/carboncmdr/pi-harness/issues/89)）。为什么：GitHub 账号改名后，`pi` 启动时的升级提示仍打印旧地址 `https://github.com/xhqing/pi-harness/releases`（旧路径访问 GitHub API 只会拿到 301 重定向，功能没立刻坏，但文案指向旧用户名是错的）。改了什么：更新检查端点（`LATEST_VERSION_URL` / `FORK_RELEASES_URL`）、changelog 链接、下载提示、installer 提示，以及 README / README_cn / LICENSE / 各 workspace `package.json` 的 `repository.url` 一律换成新用户名；新路径的 `releases/latest` 直接 200，不再依赖重定向。回归检查：断言旧用户名的 `version-check.test.ts` / `package-command-paths.test.ts` / `release-notes.test.mjs` 同步更新并通过。
+
+### Fixed
+
+- **模型目录漂移又把 CI 挡红了（2026-12-19）**。为什么：models.dev 今天下架了 OpenRouter 的 `z-ai/glm-4.5v`，build 重新生成 `providers/data/` 后 `tsgo --noEmit` 在 `packages/ai/test/image-tool-result.test.ts` 与 `stream.test.ts` 各报一条 TS2345，`build-check-test` 是 required check，所有 PR 被挡。改了什么：两处测试改为今天目录里仍带 image 输入的 `z-ai/glm-4.6v`。详见 `packages/ai/CHANGELOG.md`。回归检查：本地重新生成模型数据后 `tsgo --noEmit` 0 错误。
+
+## [0.0.14] - 2026-12-18
+
+### Fixed
+
+- **模型目录漂移修好了 CI 红灯**（2026-12-18）。为什么：`packages/ai` 的 build 每次从 models.dev 重新生成 `providers/data/`，上游下线 / 改名一批 id 后 `npm run check` 的 `tsgo --noEmit` 报 107 个类型错误，`build-check-test` 是 required check，于是自 2026-12-14 起所有 PR（含只改文档的 #86）都被挡住。改了什么：测试里的下架 id 换成当前目录对应的模型；前提已消失的断言按今天的目录重写（z.ai Coding Plan 全部有等价价、Together 没有 `reasoning_effort` 路由、Groq Qwen 不再映射成 `default`、Sonnet 4.6 支持 `max`）；生成器补上 `opencode:deepseek-v4.1-flash-fast` / `-ultra-fast` 的长缓存排除；`coding-agent` 默认模型表里 Cloudflare 两个 provider 的旧默认 id 换成 `@cf/openai/gpt-oss-120b`。详见 `packages/ai/CHANGELOG.md` 与 PR #87。回归检查：`tsgo` 0 错误、`biome check` 干净、`packages/ai` 与 `packages/coding-agent` 全量测试（无 provider key，与 CI 同条件）通过；`npm run build` 通过。
+
+### Changed
+
+- **AGENTS.md 的角色口径改为四级 agentLeader / projLeader / agentWorker / projWorker**（2026-12-18）。为什么：用户当日重定义全团队会话角色——`subLeader` 更名 `projLeader`，`Worker` 按所属项目拆成 `agentWorker` / `projWorker`，子项目会话改用 `<项目名>-projLeader` / `<项目名>-projWorker` 命名、不用负责人名字；本仓 2026-11-25 的三级口径已过期。改了什么：`AGENTS.md`「你的角色」节把本项目主工作区 main 的角色改为 projLeader、非 main 分支 worktree 改为 projWorker，规则索引表的术语同步。回归检查：只改角色表述，项目硬约束、验证要求、测试只读约定一字未动；版本号不动（文档类改动，不触发 bump / 发版）。
+
+## [0.0.13] - 2026-11-25
+
+### Changed
+
+- **AGENTS.md 的角色口径更新为三级 agentLeader / subLeader / Worker**（2026-11-25）。为什么：用户当日把全团队 Leader / Worker 重定义为三级角色（agentLeader = Agent 项目主工作区 main、subLeader = 子项目主工作区 main、Worker = 任何项目的非 main 分支 worktree），原 `AGENTS.md` 的「本项目（或其 worktree）= Worker、建删 worktree 是 Atlas（Leader）的活」把子项目主工作区 main 也说成了 Worker，与全局规则冲突。改了什么：`AGENTS.md`「你的角色」节改为按「当前是否停在 main」判定——本项目主工作区 main = subLeader（ff 同步 local main、建删自身 worktree、派 Worker、合并自身 PR、发自身版本、回收 Worker，对 dev-agent 与 sibling 只读），非 main 分支 worktree = Worker（只干当前 worktree，不碰 local main、不建删 worktree）；规则索引表里的「Leader / Worker 分工」改为「agentLeader / subLeader / Worker 分工」。`.pi/APPEND_SYSTEM.md` 逐条核对：没有「任何分支 / worktree = Worker」类角色定义，测试只读节里的「Leader」按全局术语口径保留，未改。回归检查：只改角色表述，项目硬约束、验证要求、测试只读约定一字未动；版本号不动（文档类改动，不触发 bump / 发版）。
+
+## [0.0.12] - 2026-11-23
+
+### Added
+
+- **光标颜色可以单独配置，`pi-alt` 因此能用蓝色竖线与 `pi` 的绿色区分开**（[#79](https://github.com/xhqing/pi-harness/issues/79)，2026-11-23）。为什么：两个身份跑在同一个 harness 上，`pi` 用 `cursorStyle: "hardware"` 走终端原生光标（本机配置成 300% 宽度的竖线），`pi-alt` 走默认的 `"block"` 反显方块，形状与颜色都不同，肉眼分不清当前在哪个身份里干活。改了什么：新设置 `cursorColor`（`#rgb` / `#rrggbb`，非法值忽略），渲染层用 OSC 12 设置终端光标颜色、退出（或清空设置）时用 OSC 112 还原；硬件光标每次定位时重新发一次，避免终端侧主题同步把颜色覆盖掉；`pi-alt` 侧只改自己的 `settings.json`（`cursorStyle: "hardware"` + `cursorColor`），`pi` 的行为不变。
+
+### Known risks
+
+- **`scripts/release.mjs` cannot push `main` any more.** The inherited release script commits on `main` and then runs `git push origin main` (step 10). `main` is now protected (pull requests required, `strict` status checks, no force pushes, linear history, squash-only), so that push is rejected with `GH006: Protected branch update failed`. The script is **not used** by this fork — releases go through a bump PR plus a tag (e.g. `chore: bump version to 0.0.7 (#40)`) — but anyone reaching for `npm run release:patch|minor|major` must first port it to a `release/v<version>` branch plus a pull request, or use the standard bump/release flow instead. Tracked as T7 in `TODO.md`.
+
+## [0.0.11] - 2026-11-23
+
+### Fixed
+
+- **`pi-alt` 启动时不再重放继承自上游的整份 CHANGELOG**（[#75](https://github.com/xhqing/pi-harness/issues/75)，2026-11-23）。为什么：本 fork 的 `packages/coding-agent/CHANGELOG.md` 保留了继承自上游的历史（0.86.0 … 0.10.0），这些版本号远大于 fork 自己的 0.0.x 系列；而 `getNewEntries()` 只做「条目版本 > 上次看到的版本」这一次数字比较，于是 `lastChangelogVersion` 停在 `0.0.10` 时，所有继承条目都被判成「新条目」，第二个身份 `pi-alt` 每次启动都把整份历史重放一遍。改了什么：`getNewEntries(entries, lastVersion, currentVersion)` 增加当前运行版本作上限，只返回「比 `lastVersion` 新、且不高于 `currentVersion`」的条目（两次比较都走 `compareVersions`），唯一调用点 `getChangelogForDisplay()` 把 `VERSION` 传进去；`/changelog` 命令仍是用户主动查看全部历史，行为不变。回归测试：`packages/coding-agent/test/changelog.test.ts` 钉住三条——高于当前运行版本的条目永远不算新、只返回两个版本之间的条目、`lastVersion` 高于当前版本时返回空。
+
+## [0.0.10] - 2026-11-16
+
+### Fixed
+
+- **`Build Binaries` 在本 fork 上能真的把 GitHub Release 发出来了（job 图收敛；release notes 覆盖全仓库）**（[#52](https://github.com/xhqing/pi-harness/issues/52)，2026-11-16）。为什么：fork 既不拥有 npm 上 `pi-agent-core` / `pi-ai` / `pi-coding-agent` 这些无 scope 包名，也没有 pi.dev / R2 凭证，却继承了上游的 `publish-npm` → `announce-pi-dev-release` 发布链——`publish-npm` 必然 404 失败，而失败清理 job 会随即删掉刚暂存好的 draft（v0.0.8 实跑 run 41995780660：build / 三平台 smoke / stage 全绿、11 个 assets 已上传，仍被删），每次发版都只能手工从 Actions artifact 下载资产再逐个上传、翻成 published；附带问题是 `scripts/release-notes.mjs extract` 只读 `packages/coding-agent/CHANGELOG.md`，根 `CHANGELOG.md`（fork 的版本权威）里记的条目进不了 notes，v0.0.8 的 notes 最终手工取自根文件。改了什么：① `.github/workflows/build-binaries.yml` 删掉 `publish-npm` 与 `announce-pi-dev-release` 两个 job，`publish-github-release` 的 `needs` 收敛为只有 `stage-github-release`，`cleanup-draft-github-release` 只对 `build` / `smoke-test-binaries` / `stage-github-release` / `publish-github-release` 的真实失败反应（不再因不存在的 npm / pi.dev 环节删 draft），「已发布的 release 不许改写」保护与 `gh release edit --draft=false` 保持不变，顶部 fork note 改写为「fork 只产 GitHub Release」；② `scripts/release-notes.mjs extract` 改为按顺序读多个来源——根 `CHANGELOG.md` 优先、`packages/coding-agent/CHANGELOG.md` 回退，第一个「有该版本节且非空」的来源胜出，相对链接按各自来源的目录解析（根来源的 base path 是仓库根，包级是 `packages/coding-agent`），`--changelog` 显式指定时只读该文件且文件不存在照旧报错，都没有该版本时仍输出 `Release x.y.z` 占位。回归测试：`scripts/build-binaries-workflow.test.mjs`（钉住 job 列表、`needs` 与 cleanup 的反应面）、`scripts/release-notes.test.mjs`（钉住来源优先级、链接 base path、占位与 `--changelog` 报错），由 `npm run test:scripts` 执行。
+- **Generated brand directories no longer count as workspace packages** ([#67](https://github.com/xhqing/pi-harness/issues/67), 2026-11-15). Why: `pi-alt` creates `packages/coding-agent/brands/pi-alt/package.json` at runtime, and `scripts/package-workspaces.mjs` walks every directory under `packages/` looking for manifests, so any version script (`npm run version:patch|minor|major`, `release:*`) failed with "Not all non-private packages have the same version" as soon as the repository had run `pi-alt` once. What changed: `brands` joined `dist` / `node_modules` in `SKIPPED_DIRECTORIES`, and a new `scripts/package-workspaces.test.mjs` pins the skip list while confirming that nested workspace packages (for example `coding-agent/examples/...`) are still discovered. Run by `npm run test:scripts`.
+
+## [0.0.9] - 2026-11-15
+
+### Added
+
+- **A second runtime identity, `pi-alt`, inside the same installed package** ([#64](https://github.com/xhqing/pi-harness/issues/64)). Why: one machine needs two fully separate Pi setups (rules, skills, extensions, sessions, credentials), and the earlier routes all leaked somewhere — a second full copy of `dist` drifts in version and has to be upgraded twice, while simply overriding `PI_CODING_AGENT_DIR` leaves both identities reading the same project-level `.pi/`. What changed: `bin/pi-alt.js` is shipped source (not a build artifact); on every start it idempotently provisions `<package root>/brands/pi-alt/` with a real `package.json` (`piConfig: { name: "pi-alt", configDir: ".pi-alt" }`, `name` / `version` synced from the main package) plus relative symlinks to `dist`, `docs`, `examples`, `README.md`, and `CHANGELOG.md`, sets `PI_PACKAGE_DIR` to that directory, and imports the shared `dist/bundle/cli.js` in the same process. Both identities therefore run one build and `pi update --self` upgrades both. `pi-alt` keeps global config in `~/.pi-alt/agent/` and project resources in `<repo>/.pi-alt/`, never touching `~/.pi`; the rebranding mechanism now derives environment variable names by replacing every non-alphanumeric character with `_`, so `pi-alt` gets the shell-usable `PI_ALT_CODING_AGENT_DIR` / `PI_ALT_CODING_AGENT_SESSION_DIR` instead of `PI-ALT_...`.
+
+### Changed
+
+- **Repository standards: contribution terms and the copyright holder line** (2026-11-15). Why: the repository had no `CONTRIBUTING.md` / `CONTRIBUTING_cn.md`, so contributors had no written statement of what happens to their copyright, and the copyright line still used the retired `All Contributors` wording, which names no legal person and therefore carries no presumption of authorship. What changed: both CONTRIBUTING files now state that contributors keep their copyright (a pull request is not a transfer) and that contributions are licensed to the project under its MIT licence; `LICENSE.md`, `README.md`, and `README_cn.md` now name the forks copyright holder as `xhqing and contributors`, keeping the upstream authors line untouched.
+
+## [0.0.8] - 2026-11-05
+
+### Added
+
+- **`ARCHITECTURE.md`: a plain-language guide to how pi is put together** (2026-11-02). Why: the repository had no project-level document explaining the overall architecture — `DEVELOPMENT.md` is the maintenance rulebook for this fork, and the user-facing pages under `packages/coding-agent/docs/` document *how to use* pi one feature at a time, so anyone (including the agent itself, in a fresh session) had to reconstruct the layering, the message flow, and the experimental/stable split by reading source. What it contains: the layer map across packages and their responsibilities; the full journey of one prompt (startup assembly → system-prompt composition → the agent turn loop → tool execution → retry/compaction/persistence); the four load-bearing designs (two message vocabularies, the session JSONL tree, compaction, event-driven modes); the extension/skill/template/theme/package distinction with discovery order and trust boundary; the TUI rendering approach; an honest inventory of the experimental line (`AgentHarness`, `experimental/`, `chord`, CBOR protocol, `pi-durable`) and the design trade-offs each choice costs; plus a file map for anyone about to edit code. Both READMEs link to it (the guide itself is written in Chinese, matching `TODO.md` / `DEVELOPMENT.md`).
+
+### Changed
+
+- **子项目与 Agent 项目彻底解耦：`.pi` 不再引用 Agent 项目的资源目录，`AGENTS.md` 由软链接改为实体文件**（2026-11-08，全局规则修订）。为什么：用户 2026-11-08 决定「Agent 项目与其子项目二者的 AGENTS.md 和 .pi 目录之间应该完全无关」——各自只放本项目真实需要的内容。旧做法（`settings.json` 用路径引用上级 Agent 项目的四个资源目录）是跨仓库隐式依赖：Agent 项目改名、本仓库单独 clone、换机器都会静默失效（pi 不报错，只是少加载东西），而且那四个目录实测是空的。改了什么：(1) `AGENTS.md` 从软链接改为**本仓库实体文件**——写本仓库是什么、归 Atlas 负责、Worker 角色边界、各类规则索引在哪；(2) 删除 `.pi/settings.json`（原本只有那四条交叉引用）；(3) `.pi/APPEND_SYSTEM.md` 里描述旧软链机制的句子改为指向本仓库 `AGENTS.md` 与全局规则，「你的角色」整节移入 `AGENTS.md` 不再两处重述。安全网不受影响：全局能力层在任何目录都会加载。
+
+### Changed
+
+- **Sub-project `.pi` migrated from a symlink to a real directory with resource references** (2026-10-30 global rule revision). Why: the previous setup symlinked this repo's `.pi` wholesale to `~/Developer/FullStackEngineerAgent/.pi`, which conflated sharing with ownership — any file written into `.pi` here landed directly in the Agent project, polluting every sibling sub-project and showing up in that project's git history. Copying the resources instead was never an option either: `AGENTS.md` has no include mechanism, so a copy-based superset inevitably drifts from the Agent side. What changed: (1) the `.pi → ../FullStackEngineerAgent/.pi` symlink is gone, replaced by a real `.pi/` directory owned by this repo; (2) a new `.pi/settings.json` references the Agent project's `extensions` / `skills` / `prompts` / `themes` directories by path and keeps the same-named local directories (local resources are auto-discovered, so they need no settings entry); (3) the `AGENTS.md → ../FullStackEngineerAgent/AGENTS.md` symlink is unchanged, keeping the identity layer aligned rather than forked. Rule: this repo's `.pi/` is append-only (own resource directories, `.pi/APPEND_SYSTEM.md`); it must not restate or override the base rules, and project-specific rules go into `APPEND_SYSTEM.md` — never `SYSTEM.md`, which replaces the whole system prompt and would wipe out the agent identity. See `~/.pi/agent/docs/agents-registry.md`, section “智能体专属文件归属与子项目映射（2026-10-30 修订）”.
+
+## [0.0.7] - 2026-10-23
+
+### Breaking Changes
+
+- Workspace package names dropped the `@earendil-works/` scope: `@earendil-works/pi-coding-agent` → `pi-coding-agent`, `@earendil-works/pi-ai` → `pi-ai`, `@earendil-works/pi-tui` → `pi-tui`, and the rest of the monorepo follows the same pattern ([#12](https://github.com/xhqing/pi-harness/issues/12)). Distribution stays on GitHub Releases (self-contained tarball and binaries); the unscoped names on the public npm registry are placeholder packages held by upstream, so the fork does not publish there. The `pi` command, `.pi` config directory, `PI_*` environment variables, and release asset names are unchanged.
+
+### Added
+
+- The editor now supports select-all (`super+a`, Cmd+A). With everything selected, `backspace` / `delete` clears the editor, typing a character replaces the whole text, and cursor movement, mouse clicks, or `escape` cancel the selection. macOS terminals intercept `Cmd+A` by default, so `docs/keybindings.md` and `docs/terminal-setup.md` document the pass-through configuration (Ghostty, iTerm2, kitty, WezTerm, VS Code) and the `tui.editor.selectAll` rebind fallback ([#10](https://github.com/xhqing/pi-harness/issues/10)).
+
+### Changed
+
+- **Repository renamed to `pi-harness`** (2026-10-18): the GitHub repository is now `xhqing/pi-harness` (renamed from `xhqing/pi`; old links redirect automatically), to set the fork apart from the upstream `earendil-works/pi` project. All repository URLs inside the repo were updated to the new name — README titles/badges/links (both languages), the LICENSE note, `FORK_RELEASES_URL` / `LATEST_VERSION_URL` in the update check and their tests, fork guidance in `package-manager-cli.ts` / `config.ts` / `interactive-mode.ts`, `DEVELOPMENT.md` / `MEMO.md` references, and the `repository.url` field of every workspace package (which still pointed at the upstream repo). Runtime identities are intentionally unchanged: the `pi` CLI command, the `.pi` config directory, `PI_*` environment variables, release asset names (`pi-coding-agent-<version>.tgz`) stay as they are. (The npm package names were unscoped separately on 2026-10-23, see below.)
+
+- Mount the Agent-presence symlinks (2026-10-17 user revision): added `AGENTS.md → ../FullStackEngineerAgent/AGENTS.md` and `.pi → ../FullStackEngineerAgent/.pi` as relative symlinks and committed them to the repository. Under the new rule, agent-exclusive file entities live only in the responsible Agent project, while sub-projects mount these links so that a session started in the sub-project inherits the responsible agent's identity, rules and skills; the links dangle harmlessly when the repository is cloned in isolation.
+
+### Fixed
+
+- **An extension that fails to load no longer takes down the whole CLI** ([#49](https://github.com/xhqing/pi-harness/issues/49)). Extension load errors were pushed into the startup diagnostics as plain `error` entries, and any startup error makes `pi` print the diagnostics and `exit(1)` — so one broken optional extension (a syntax error in a local file, a missing export, a package that no longer resolves) bricked interactive sessions, `-p` automation, cron jobs, and every other invocation of the binary until that file was fixed by hand. In the incident that motivated the change a single unescaped backtick inside a template literal in one local extension made `pi` fail to start all day; only `-ne` and `--help` still worked. Now extension load failures are flagged (`extensionLoadFailure` on `AgentSessionRuntimeDiagnostic`), the failing extension is skipped (the resource loader already keeps the healthy ones loaded), the failure is still reported at startup with the file path and the `-ne` hint, and the session runs. `--strict-extensions` restores the previous exit-on-error behavior. Tool-name conflicts reported by the extension loader take the same non-fatal path, which matches the loader's existing rule of keeping every extension loaded with precedence decided by load order.
+
+- The long-cache-retention cases in `packages/ai` now derive their candidates from the model catalog instead of hardcoding ids (`deepseek-v4-pro` and friends used to be listed by name). The catalog is generated at build time from the provider's live API and is not checked in, so an upstream rename used to break `tsgo --noEmit` for every PR — and with `build-check-test` required on `main`, a single rename froze the whole repository ([#44](https://github.com/xhqing/pi-harness/issues/44)). The cases only cover `openai-completions` models whose `compat.supportsLongCacheRetention` is `false`, keeping the original assertions; a companion guard case fails if the derivation ever comes back empty, so a catalog shape change cannot turn the cases into a silent no-op. Upstream renames, retirements, and additions no longer need any edit here.
+
+- The long-cache-retention suite in `packages/ai` no longer references the retired `deepseek-v4-flash` model id: the `it.each` list that asserts long cache retention is omitted for models carrying `compat.supportsLongCacheRetention: false` now only lists ids that exist in the current catalog (`deepseek-v4-pro`, `kimi-k2.5`, `kimi-k2.6`, `minimax-m2.7`). The catalog is generated from the provider's live API at build time and is not checked in, so an upstream rename broke `tsgo --noEmit` on every PR (TS2551) — including PRs that do not touch `packages/ai`. Assertions are unchanged; a comment above the list records the rule for the next drift (drop a retired id, and only substitute a model that also carries the flag).
+
+- The footer now shows `(sub)` for API-key providers that declare subscription billing (`ApiKeyAuth.isSubscription`), so extension-registered plans no longer look like metered API pricing; the `kimi-coding` provider-name special case was removed in favor of the flag ([#9](https://github.com/xhqing/pi-harness/issues/9)).
+
+- `ModelRuntime` availability refreshes publish in publication order instead of start order (a pass only publishes when newer than the last published pass and not started before the last state change), so concurrent passes no longer cancel each other and an awaited refresh cannot return a stale snapshot. This fixes the startup race that occasionally replaced the configured default model with a fallback model ([#11](https://github.com/xhqing/pi-harness/issues/11)).
+
+- Refreshed the stale model references in the `packages/ai` tests after the upstream catalog removed several IDs; CI's `tsgo --noEmit` step is green again. Runtime assertions that only fail with the refreshed data (pricing and thinking-level maps) were aligned in the same pass.
+
+- `packages/ai/test/zai-coding-plan-models.test.ts`: the GLM-4.6V China Coding Plan assertion now expects the refreshed upstream cache-read price (`cacheRead: 0.05`), which aligns the CI build (it hydrates `providers/data/*.json` from the upstream catalog at build time) and matches the upstream catalog-drift fix (earendil-works/pi `482c1381`). The assertion had pinned `cacheRead: 0`, so every CI run failed once upstream changed the value.
+
+- `package-lock.json`: the root and workspace-root version fields are synced to `0.0.6` (they had drifted to `0.0.5` during the 0.0.6 version bump; `VERSION` and `package.json` were already `0.0.6`).
+
+## [0.0.6] - 2026-10-15
+
+### Added
+
+- The default (collapsed) `[Extensions]` startup listing now groups extensions by source scope — one line per non-empty scope (`project:` / `user:` / `path:`), names sorted alphabetically, package-sourced extensions shown under their scope with plain names — matching the existing `[Skills]` grouping; the expanded (Ctrl+O / `--verbose`) per-path listing and the other sections' compact lists are unchanged ([#28](https://github.com/xhqing/pi/issues/28)).
+
+### Fixed
+
+- Build and tests are aligned with the refreshed upstream model catalog: the OpenCode Go provider now supports `google-generative-ai` models, `defaultModelPerProvider.nvidia` points at `nvidia/nemotron-3-ultra-550b-a55b`, and stale test model references were updated ([#30](https://github.com/xhqing/pi/issues/30)).
+
+## [0.0.5] - 2026-10-12
+
+### Changed
+
+- **Agent-exclusive files removed, dev guides migrated to `DEVELOPMENT.md`** (2026-10-12 policy): `CLAUDE.md` and the project-level `.pi/` directory are gone; the project guide, upstream development rules and the `.pi/skills` docs live in `DEVELOPMENT.md` now.
+
+
+### Changed
+
+- `.github/workflows/auto-rc.yml` → `.github/workflows/prerelease.yml`: prereleases are now cut on demand (`workflow_dispatch`) instead of automatically whenever main CI went green. Why: an rc on every merge to main was noise — most changes ship straight to a stable release and small changes do not warrant the rc ceremony — while an on-demand path is still wanted; the pipeline was therefore renamed and kept rather than deleted, and it builds the same six-platform binary set on request (`gh workflow run prerelease.yml`, optionally `--ref <branch>` for a pre-merge snapshot). The `workflow_run`-specific steps (skip-superseded-runs, docs-only skip) were dropped: on a manual dispatch the maintainer has already decided.
+- `scripts/build-binaries.sh` and `.github/workflows/build-binaries.yml`: comments no longer reference the removed auto-rc pipeline (the build script's `repo_root` note now describes the relative-`--out` callers that broke).
+- `TODO.md` / `TODO-archive.md`: archived **T4** as updated — the v0.0.3 stable release resolved its `releases/latest` pollution half (the pointer now serves v0.0.3); registered **T5** for the remaining update-chain gaps (prereleases never reach `latest`, so `pi update --self` cannot fetch an rc build; same-version re-releases need `--force`); also archived **T1** as completed — the chord `spliceItems` chunk-size fix (10,000 → 4,096, shipped in 0.0.3 via #2) restored the delta test suite to green (155/155 locally).
+- `CLAUDE.md`: synced the attached Atlas sub-project text — mp4-player is registered as a new Atlas sub-project (added to the projects-in-hand line and the sub-project list). Why: the authoritative FullStackEngineerAgent `CLAUDE.md` was updated, and per the sub-project superset rule the attached copy follows the authoritative text.
+- `CLAUDE.md`: synced the attached Atlas sub-project text again — zcode-cli and cmux-launcher are marked as short-term shelved (projects-in-hand line and sub-project list), following the user's 2026-10-09 decision; no code change.
+
+## [0.0.3] - 2026-09-29
+
+First stable release of the standalone fork (the 0.0.3 baseline came from the root `pi-monorepo` package.json): the repository was detached from the upstream fork network, versioning was unified under the root `VERSION` file, update checks and self-updates now target the fork's own GitHub Releases, and an automated rc prerelease pipeline was added.
+
+### Added
+
+- Root `VERSION` and root `CHANGELOG.md` as the repo-wide version baseline.
+- `scripts/build-npm-tarball.mjs`: self-contained npm-layout release tarball for GitHub Release distribution (inlines workspace packages and TUI native prebuilds, drops unpublished workspace dependencies).
+- Bilingual README: `README_cn.md` alongside the English `README.md`.
+- `TODO.md`: registered **T3** — repoint the version update check from the upstream pi.dev endpoint to this fork's own GitHub Releases and unify the version numbering (root `VERSION` 0.0.3 vs the upstream-inherited `package.json` 0.86.0 coexist; the upstream update banner misleads fork users, and `pi update` can overwrite the fork install with the official package).
+- `packages/coding-agent/test/fork-version.test.ts`: new test-first coverage for issue #4 — the runtime package version (`packages/coding-agent/package.json`, re-exported as `config.ts` `VERSION`) must equal the repo root `VERSION` file, locking the "root VERSION is the single source of truth" acceptance criterion.
+- `.github/workflows/auto-rc.yml`: automated prerelease pipeline — after the main-branch CI workflow completes green it derives the next `v<target>-rc.N` tag (target = root `VERSION` while unreleased, else patch+1), builds the full six-platform binary set plus the npm-layout tarball via `scripts/build-binaries.sh`, smoke-tests the linux-x64 build, and publishes a `--prerelease` GitHub Release with SHA256SUMS and commit-list notes. Rationale: dev-workflow's acceptance step expects prereleases to appear automatically as merges land on main, but this repo had no such supply channel — every rc had to be cut by hand. Skips superseded runs (main moved on while queued) and docs-only main states (nothing runtime-testable to install).
+- `MEMO.md`: new low-frequency memo file — registered **M1** to periodically check whether upstream earendil-works/pi implements the editor select-all feature (fork tracking: #10). Our upstream proposal (earendil-works/pi#9949) was auto-closed under the new-contributor gate; the earlier same-scope request (earendil-works/pi#7038) was rejected by the maintainer with a Ctrl+G suggestion. Issue subscriptions only notify on thread activity, so a silent upstream implementation needs a periodic check.
+- `TODO.md`: registered **T4** — the fork's update-check chain is polluted by the upstream-inherited v0.86.0 Release (`releases/latest` keeps pointing at it, so 0.0.3 installs are permanently told a newer version exists), and prereleases never enter the `latest` pointer (`pi update --self` cannot fetch rc builds). Discovered while wiring auto-rc.
+
+### Changed
+
+- Repository detached from the upstream fork network and now evolves independently: upstream community infrastructure removed (contributor/issue/PR/audit/model-catalog workflows, issue templates, `APPROVED_CONTRIBUTORS`, `CONTRIBUTING.md`), project guidance (`CLAUDE.md`) updated for standalone-fork positioning.
+- The bundle build now copies TUI native prebuilds into `dist/bundle/native` and fails when one is missing; `@earendil-works/chord` is inlined instead of staying external.
+- `packages/coding-agent/test/version-check.test.ts` and `test/package-command-paths.test.ts`: rewrote the update-check expectations for issue #4 ahead of implementation (tests red on the current upstream-pointing code): version-check requests must target this fork's GitHub Releases (`xhqing/pi`) with zero `pi.dev` traffic, response mocks use the GitHub `tag_name` payload shape, and `pi update --self` (installer-managed and npm-global paths) must either update from the fork's own source or disable with fork guidance — both Issue-sanctioned outcomes. Removed passthrough cases for `packageName`/`note` fields and the renamed-package self-update cases: GitHub release payloads carry neither field, so upstream's package-migration flow is unreachable from the fork's check source.
+- Implemented issue #4: the update check now reads `https://api.github.com/repos/xhqing/pi/releases/latest` (tag comparison, semver-validated), `pi update --self` installs the fork's own release tarball (`pi-coding-agent-<version>.tgz`, newly shipped by the release workflow) instead of an npm registry spec, and installer-managed self-updates without `PI_INSTALLER_API_BASE` disable with fork guidance instead of contacting pi.dev. Version scheme unified: the internal `@earendil-works/pi-*`/chord workspace family (11 packages, enforced by the install-lock/shrinkwrap generators) moved from the upstream-inherited 0.86.0 to the root `VERSION` value 0.0.3; locks regenerated.
+- Follow-up fixing the execution gaps of the issue #4 test rewrite in commit 698323171 so its claims match reality: removed the leftover renamed-package case `fails self-update when renamed npm package installation fails` (that commit removed only one of the two cases it claimed), converted the last `{version}`-shaped update-check mock to the `tag_name` payload with the fork release tarball (`getForkReleaseTarballUrl(VERSION)`) as the expected npm install spec in `keeps npm self-updates non-managed when the managed environment is inherited`, and fixed three TS2493 errors (zero-argument fetch mocks destructured via `mock.calls[0]`) so `npm run check` passes again; `test/version-check.test.ts` (8/8) and `test/package-command-paths.test.ts` (30/30) are green against the implemented branch.
+- Follow-up fixing the PR #5 CI failure (`model-registry.test.ts`, 3 cases): the built-in model catalog refreshes from the network during `npm run build` (`generate-models`), and the upstream catalog has retired the bare `anthropic/claude-opus-4` id (only `4.1`+ remain), so test expectations referencing that id went stale — not a regression of this PR (the main-baseline CI run passed only because the catalog it fetched still carried the id; re-running it today would fail the same way; upstream fixed the same staleness in eaf72ed4d "update stale test expectations"). Updated all 6 references (find-by-id plus the `modelOverrides` key) from `anthropic/claude-opus-4` to `anthropic/claude-opus-4.1` — behavior assertions unchanged, only the referenced built-in id now exists in the catalog; `test/model-registry.test.ts` 85/85 green and `npm run check` passes locally after a clean `npm ci` + `npm run build` reproduction of the CI environment.
+- `.github/workflows/build-binaries.yml`: removed the upstream `push: tags` trigger, leaving `workflow_dispatch` only. Why: the inherited publish chain (npm trusted publishing, pi.dev announcement) has no credentials in this fork and always fails, so a tag push — including every auto-rc prerelease tag — would kick off a doomed red run; prerelease tags are now owned by `auto-rc.yml` and stable releases are cut locally via the maintainer's release flow.
+- `TODO.md` / `TODO-archive.md`: archived **T3** as transferred to [Issue #4](https://github.com/xhqing/pi/issues/4) — the issue already carries the full Problem / Expected-behavior spec, so keeping the same item active in both TODO.md and the issue duplicated tracking (each side could drift out of sync). Implementation will proceed from the issue via dev-workflow when scheduled.
+- `.gitignore`: removed the inherited `todo.md` ignore rule — an upstream leftover (badlogic's commit `d89f6e08c`, 2026-01-22) that on macOS (`core.ignorecase=true`) also matched the fork's own tracked-file `TODO.md`, making git/VSCode treat it as ignored (gray in the explorer) and keeping it out of version control. `TODO.md` is a standard project file here and should be trackable.
+- `TODO.md` / `TODO-archive.md`: archived **T2** (paste-image via `cmd+v`) as completed — the goal was reached on the terminal side instead of changing pi's default keybinding: the Ghostty fork patch (`v1.3.1-paste.1`, merged into its main) turns clipboard images into a temp PNG file path on Cmd+V, so TUIs including pi receive the image path as pasted text. No pi-side change needed; `app.clipboard.pasteImage` stays `ctrl+v`.
+
+### Fixed
+
+- `packages/chord` (`src/delta/index.ts` `spliceItems`): reduced the splice chunk size from 10,000 to 4,096 spread args — ~10k positional args sit at the V8 call-stack limit on macOS / Node 22 and made the large-append delta test fail stably in local full-suite runs (`RangeError: Maximum call stack size exceeded`). No behavior change beyond stack headroom; local `./test.sh` is fully green again ([#2](https://github.com/xhqing/pi/issues/2)).
+- `scripts/build-binaries.sh`: moved the `repo_root` resolution from the npm-tarball step (line ~191) to the top of the script. The late `$(cd "$(dirname "$0")/.." && pwd)` ran after the script had already `cd`'d into the output directory, so a relative invocation (`./scripts/build-binaries.sh --out binaries`, exactly how `auto-rc.yml` calls it) resolved `./scripts/..` inside the output dir and died with `cd: ./scripts/..: No such file or directory` — the first auto-rc run (35707111801) failed on this instead of publishing `v0.0.3-rc.1`. Resolving once at the top (while `$0`'s relative path is still valid) and reusing the variable fixes any relative-invocation caller. Verified by a sandbox reproduction (old logic fails with the same error, new logic resolves correctly) plus `bash -n`.
+- `.github/workflows/auto-rc.yml`: configured the `github-actions[bot]` git identity (`user.name` / `user.email`) in the tag-and-publish step. The second auto-rc run (35712627220) — after the `repo_root` fix, with all six platform binaries built and smoke-tested green — died at `git tag -a` with `Committer identity unknown` because runners carry no default git committer and the workflow never set one, so annotated-tag creation failed before the tag or the prerelease Release could go out. Setting the identity inside the only step that creates git objects keeps the fix scoped.

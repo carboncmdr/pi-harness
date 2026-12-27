@@ -1,102 +1,47 @@
-# Contributing to pi
+# Contributing
 
-This guide exists to save both sides time.
+Thanks for considering a contribution. This document covers the two things you
+most likely want to know before you start: what happens to the copyright in what
+you send, and under what licence the project uses it.
 
-## Philosophy
+## You keep your copyright
 
-First things first: **pi's core is minimal**.
+**Copyright in your contribution stays with you.** Opening a pull request does
+not transfer ownership to this project or to its maintainer. A transfer of
+copyright would need a written agreement, and a pull request is not one.
 
-If your feature does not belong in the core, it should be an extension. PRs that bloat the core will likely be rejected.
+The project's copyright notice names contributors alongside the maintainer
+because contributors are acknowledged as rights holders in their own right —
+not because their rights were signed over.
 
-Pi's core exists to be minimal and to be extensible so that it can be influenced and manipulated by extensions.  Even hook points for extensions however should be well considered and discussed to avoid adding unmaintainable bloat and complex interactions.
+## The licence you grant
 
-## The One Rule
+By submitting a pull request, you agree that your contribution is licensed to
+this project under **MIT License** — the licence this project itself uses
+(see `LICENSE.md`). That is a licence, not an assignment: you keep the
+copyright, and the project gains permission to use, modify and redistribute
+your work under that licence.
 
-**You must understand your code.** If you cannot explain what your changes do and how they interact with the rest of the system, your PR will be closed.
+If you are not comfortable with this arrangement, open an issue first and we can
+work something else out before you write any code.
 
-Using AI to write code is fine. Submitting AI-generated slop without understanding it is not.
+## Before you open a pull request
 
-If you use an agent, run it from the `pi` root directory so it picks up `AGENTS.md` automatically. Your agent must follow the rules and guidelines in that file.
+- For anything beyond a typo or a one-line fix, **open an issue first**.
+  Describe what you plan to change and why. Agreeing on the approach up front is
+  cheaper than reworking a finished patch.
+- Keep one pull request to one concern. Mixed changes are hard to review.
+- Run the project's checks locally if it has any.
 
-## Contribution Gate
+## Signed-off-by (recommended)
 
-All issues and PRs from new contributors are auto-closed by default.
+Add a `Signed-off-by` line to your commit message, certifying that you wrote the
+contribution or otherwise have the right to submit it:
 
-Issues submitted Friday through Sunday are not guaranteed to be reviewed.  If something is urgent, ask on Discord: https://discord.com/invite/3cU7Bz4UPx
-
-Maintainers review auto-closed issues daily and reopen worthwhile ones. Issues that do not meet the quality bar below will not be reopened or receive a reply.
-
-Approval happens through maintainer replies on issues:
-
-- `lgtmi`: your future issues will not be auto-closed
-- `lgtm`: your future issues and PRs will not be auto-closed
-
-The command must be at the start of the reply (optionally after one or more `@username` mentions) or at the end. `lgtmi` does not grant rights to submit PRs. Only `lgtm` grants rights to submit PRs.
-
-## Quality Bar For Issues
-
-If you open an issue, you must use one of the two GitHub issue templates.
-
-If you open an issue, keep it short, concrete, and worth reading.
-
-- Keep it concise. If it does not fit on one screen, it is too long.
-- Write in your own voice (do not use an LLM to generate text, if you must, follow up with a clearly AI labeled comment).
-- State the bug or request clearly.
-- Explain why it matters.
-- If you want to implement the change yourself, say so.
-
-If the issue is real and written well, a maintainer may reopen it or reply with `lgtmi` or `lgtm` in the command position described above.
-
-## Blocking
-
-If you ignore this document twice, or if you spam the tracker with agent-generated issues, your GitHub account will be permanently blocked.
-
-If you send a large volume of issues through automation, your GitHub account will be permanently blocked. No taksies backsies.
-
-## Before Submitting a PR
-
-Do not open a PR unless you have already been approved by a maintainer using `lgtm` in the command position described above.
-
-Before submitting a PR:
-
-```bash
-npm run check
-./test.sh
+```
+Signed-off-by: Your Name <you@example.com>
 ```
 
-Both must pass. How to run a single test file or Pi Roam's tests: [Running tests](README.md#running-tests).
-
-Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.
-
-If you are adding a new provider to `packages/ai`, see `AGENTS.md` for required tests.
-
-## Questions?
-
-Ask on [Discord](https://discord.com/invite/nKXTsAcmbT).
-
-## FAQ
-
-### Why are new issues and PRs auto-closed?
-
-pi receives more issues than the maintainers can responsibly review in real time. Many reports do not meet the quality bar in this guide or do not follow CONTRIBUTING.md. Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them. Auto-closing creates a buffer so maintainers can review the tracker on their own schedule and reopen the issues that meet the quality bar.
-
-### Why are weekend issues lower priority?
-
-We triage the tracker during working hours. That means more issues can accumulate over the weekend. Anything submitted Friday through Sunday may be missed or given lower priority in the Monday review queue. If a problem is urgent, ask on Discord and include the short version, a repro, and the relevant logs.
-
-### Why do some issues get no reply?
-
-A reply is maintenance work too. Low-signal issues, unclear reports, duplicates, and issues that do not follow this guide may be closed without discussion. This keeps time available for reproducible bugs, thoughtful requests, and contributors who have done the work to make their report actionable.
-
-### Why not let AI triage everything?
-
-AI can help group duplicates, summarize reports, and spot missing information. It is not trusted to make final maintainer decisions. Polished AI-generated issues can still be wrong, misleading, or expensive to investigate. Human review remains the final gate.
-
-### Is this hostile to contributors?
-
-No. It is a guardrail against burnout and tracker spam. Short, concrete, reproducible issues are welcome. Thoughtful contributions are welcome. Automated slop, entitlement, and large volumes of low-effort reports are not.
-
-## Where can I learn about plans?
-
-Earendil uses RFCs to discuss larger changes.  Not all of them are public, but
-quite a few are.  They can be found at [rfc.earendil.com](https://rfc.earendil.com/keyword/pi).
+This is the Developer Certificate of Origin (DCO). It protects the project from
+code that came from somewhere it should not have — and it protects you, by
+putting your authorship on the record.
