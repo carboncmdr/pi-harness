@@ -93,3 +93,28 @@ describe("parseChangelog", () => {
 		}
 	});
 });
+
+describe("getNewEntries with the running version (Issue #75)", () => {
+	const v = (version: string): ChangelogEntry => {
+		const [major, minor, patch] = version.split(".").map(Number);
+		return { major, minor, patch, content: `## [${version}]` };
+	};
+	const versions = (entries: ChangelogEntry[]): string[] => entries.map((e) => `${e.major}.${e.minor}.${e.patch}`);
+
+	// 回归：本 fork 的 CHANGELOG 保留了继承自上游的历史（0.86.0 … 0.10.0），版本号远高于
+	// fork 自己的 0.0.x 系列。这些条目永远不该被当成「新条目」重放。
+	test("entries above the running version are never new", () => {
+		const entries = [v("0.86.0"), v("0.11.2"), v("0.10.0"), v("0.0.10"), v("0.0.9")];
+		expect(versions(getNewEntries(entries, "0.0.10", "0.0.10") ?? [])).toEqual([]);
+	});
+
+	test("only entries between the last seen version and the running version are new", () => {
+		const entries = [v("0.86.0"), v("0.0.11"), v("0.0.10"), v("0.0.9")];
+		expect(versions(getNewEntries(entries, "0.0.9", "0.0.11") ?? [])).toEqual(["0.0.11", "0.0.10"]);
+	});
+
+	test("a last seen version above the running version yields nothing", () => {
+		const entries = [v("0.86.0"), v("0.10.0"), v("0.0.10")];
+		expect(versions(getNewEntries(entries, "0.86.0", "0.0.10") ?? [])).toEqual([]);
+	});
+});

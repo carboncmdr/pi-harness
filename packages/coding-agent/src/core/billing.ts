@@ -24,8 +24,6 @@ export function getBillingLabel(session: AgentSession): string | undefined {
 			return "(payg)";
 	}
 
-	// Kimi Coding is subscription-backed despite using API-key authentication.
-	if (model.provider === "kimi-coding") return "(sub)";
 	if (session.modelRuntime.isUsingSubscription(model.provider)) return "(sub)";
 	return undefined;
 }

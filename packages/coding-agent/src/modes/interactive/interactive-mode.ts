@@ -776,6 +776,8 @@ export class InteractiveMode {
 		this.renderer = createInteractiveTui({
 			tuiMode,
 			showHardwareCursor: this.settingsManager.getShowHardwareCursor(),
+			cursorStyle: this.settingsManager.getCursorStyle(),
+			cursorColor: this.settingsManager.getCursorColor(),
 			logDirectory: getAgentDir(),
 			terminal: options.terminal,
 			onRightClickPaste: this.onRightClickPaste,
@@ -1065,6 +1067,8 @@ export class InteractiveMode {
 		const focus = previousUi.getFocusedComponent();
 		const terminal = previousUi.terminal;
 		const showHardwareCursor = previousUi.getShowHardwareCursor();
+		const cursorStyle = previousUi.getCursorStyle();
+		const cursorColor = previousUi.getCursorColor();
 		const clearOnShrink = previousUi.getClearOnShrink();
 		const onDebug = previousUi.onDebug;
 		if (previousUi instanceof TuiMainScreen) {
@@ -1079,6 +1083,8 @@ export class InteractiveMode {
 		const nextUi = createInteractiveTui({
 			tuiMode: mode,
 			showHardwareCursor,
+			cursorStyle,
+			cursorColor,
 			logDirectory: getAgentDir(),
 			terminal,
 			onRightClickPaste: this.onRightClickPaste,
@@ -1510,7 +1516,7 @@ export class InteractiveMode {
 			return undefined;
 		}
 
-		const newEntries = getNewEntries(entries, lastVersion);
+		const newEntries = getNewEntries(entries, lastVersion, VERSION);
 		if (!newEntries) {
 			// Unreadable saved version: show nothing and record the current one so later updates compare again
 			this.settingsManager.setLastChangelogVersion(VERSION);
@@ -2023,6 +2029,28 @@ export class InteractiveMode {
 			}
 			return theme.fg("dim", `  ${labels.join(", ")}`);
 		};
+		// Grouped compact list: one line per non-empty source scope, names sorted within each line.
+		const formatGroupedCompactList = (
+			groups: Array<{
+				scope: "user" | "project" | "path";
+				paths: Array<{ path: string; sourceInfo?: SourceInfo }>;
+				packages: Map<string, Array<{ path: string; sourceInfo?: SourceInfo }>>;
+			}>,
+			formatName: (item: { path: string; sourceInfo?: SourceInfo }) => string,
+		): string => {
+			const lines = groups
+				.map((group) => {
+					const names = [
+						...group.paths.map((item) => formatName(item)),
+						...Array.from(group.packages.values()).flatMap((items) => items.map((item) => formatName(item))),
+					].filter((name) => name.length > 0);
+					names.sort((a, b) => a.localeCompare(b));
+					return { scope: group.scope, names };
+				})
+				.filter((line) => line.names.length > 0)
+				.map((line) => `  ${line.scope}: ${line.names.join(", ")}`);
+			return theme.fg("dim", lines.join("\n"));
+		};
 		// Bodies are built on demand so the listing follows theme changes.
 		const addLoadedSection = (
 			name: string,
@@ -2104,7 +2132,11 @@ export class InteractiveMode {
 						formatPath: (item) => this.formatDisplayPath(item.path),
 						formatPackagePath: (item) => this.getShortPath(item.path, item.sourceInfo),
 					});
-				const skillCompactList = () => formatCompactList(skills.map((skill) => skill.name));
+				const skillCompactList = () =>
+					formatGroupedCompactList(
+						groups,
+						(item) => skills.find((skill) => skill.filePath === item.path)?.name ?? "",
+					);
 				addLoadedSection("Skills", skillCompactList, skillList);
 			}
 
@@ -2138,7 +2170,11 @@ export class InteractiveMode {
 							this.formatExtensionDisplayPath(this.getShortPath(item.path, item.sourceInfo)),
 					});
 				const extensionLabels = this.getCompactExtensionLabels(extensions);
-				const extensionCompactList = () => formatCompactList(extensionLabels);
+				const extensionLabelByPath = new Map(
+					extensions.map((extension, index) => [extension.path, extensionLabels[index]]),
+				);
+				const extensionCompactList = () =>
+					formatGroupedCompactList(groups, (item) => extensionLabelByPath.get(item.path) ?? "");
 				addLoadedSection("Extensions", extensionCompactList, extList, "mdHeading");
 			}
 		}
@@ -2304,6 +2340,8 @@ export class InteractiveMode {
 		this.hideThinkingBlock = this.settingsManager.getHideThinkingBlock();
 		this.outputPad = this.settingsManager.getOutputPad();
 		this.ui.setShowHardwareCursor(this.settingsManager.getShowHardwareCursor());
+		this.ui.setCursorStyle(this.settingsManager.getCursorStyle());
+		this.ui.setCursorColor(this.settingsManager.getCursorColor());
 		const clearOnShrink = this.settingsManager.getClearOnShrink();
 		this.ui.setClearOnShrink(clearOnShrink);
 		if (!clearOnShrink && !this.activeStatusIndicator) {
@@ -5003,27 +5041,19 @@ export class InteractiveMode {
 		const updateInstruction = () =>
 			theme.fg("muted", `New version ${release.version} is available. Run `) +
 			theme.fg("accent", `${APP_NAME} update`);
-		const changelogUrl = "https://pi.dev/changelog";
+		const changelogUrl = "https://github.com/carboncmdr/pi-harness/releases";
 		const changelogLine = () => {
 			const changelogLink = getCapabilities().hyperlinks
 				? hyperlink(theme.fg("accent", changelogUrl), changelogUrl)
 				: theme.fg("accent", changelogUrl);
 			return theme.fg("muted", "Changelog: ") + changelogLink;
 		};
-		const note = release.note?.trim();
 
 		this.chatContainer.addChild(new Spacer(1));
 		this.chatContainer.addChild(new DynamicBorder((text) => theme.fg("warning", text)));
 		this.chatContainer.addChild(
 			new ThemedText(() => `${theme.bold(theme.fg("warning", "Update Available"))}\n${updateInstruction()}`, 1, 0),
 		);
-		if (note) {
-			this.chatContainer.addChild(new Spacer(1));
-			this.chatContainer.addChild(
-				this.createChangelogMarkdown(note, 1, 0, { color: (text) => theme.fg("muted", text) }),
-			);
-			this.chatContainer.addChild(new Spacer(1));
-		}
 		this.chatContainer.addChild(new ThemedText(changelogLine, 1, 0));
 		this.chatContainer.addChild(new DynamicBorder((text) => theme.fg("warning", text)));
 		this.ui.requestRender();
@@ -5313,6 +5343,7 @@ export class InteractiveMode {
 					doubleEscapeAction: this.settingsManager.getDoubleEscapeAction(),
 					treeFilterMode: this.settingsManager.getTreeFilterMode(),
 					showHardwareCursor: this.settingsManager.getShowHardwareCursor(),
+					cursorStyle: this.settingsManager.getCursorStyle(),
 					defaultProjectTrust: this.settingsManager.getDefaultProjectTrust(),
 					editorPaddingX: this.settingsManager.getEditorPaddingX(),
 					outputPad: this.settingsManager.getOutputPad(),
@@ -5440,6 +5471,10 @@ export class InteractiveMode {
 					onShowHardwareCursorChange: (enabled) => {
 						this.settingsManager.setShowHardwareCursor(enabled);
 						this.ui.setShowHardwareCursor(enabled);
+					},
+					onCursorStyleChange: (style) => {
+						this.settingsManager.setCursorStyle(style);
+						this.ui.setCursorStyle(style);
 					},
 					onEditorPaddingXChange: (padding) => {
 						this.settingsManager.setEditorPaddingX(padding);

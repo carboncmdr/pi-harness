@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -255,6 +255,33 @@ writeFileSync(join(bundleDir, "cli.js"), cliLauncher);
 chmodSync(join(bundleDir, "cli.js"), 0o755);
 chmodSync(join(bundleDir, "rpc-entry.js"), 0o755);
 
+// Ship the TUI native clipboard/platform prebuilds beside the bundle so the
+// npm-layout package is self-contained: getNativeModuleCandidates() probes
+// `<bundleDir>/native/...` when the pi-tui package cannot be resolved.
+const nativePrebuilds = [
+	["darwin", "darwin-arm64", "darwin-platform.node"],
+	["darwin", "darwin-x64", "darwin-platform.node"],
+	["linux", "linux-arm64", "linux-platform-x11.node"],
+	["linux", "linux-x64", "linux-platform-x11.node"],
+	["win32", "win32-arm64", "win32-platform.node"],
+	["win32", "win32-x64", "win32-platform.node"],
+];
+let nativeFileCount = 0;
+for (const [platform, archDir, fileName] of nativePrebuilds) {
+	const source = join(repoRoot, "packages", "tui", "native", platform, "prebuilds", archDir, fileName);
+	if (!existsSync(source)) {
+		throw new Error(
+			`Native prebuild is missing: ${relative(repoRoot, source)}. The bundle would silently lose clipboard support.`,
+		);
+	}
+	const target = join(bundleDir, "native", platform, "prebuilds", archDir, fileName);
+	mkdirSync(dirname(target), { recursive: true });
+	copyFileSync(source, target);
+	nativeFileCount++;
+}
+
 const files = new Set(metafiles.flatMap((metafile) => Object.keys(metafile.outputs))).size + 1;
 const mib = (outputBytes(metafiles) + cliLauncher.length) / (1024 * 1024);
-console.log(`Built ${relative(repoRoot, bundleDir)} (${files} files, ${mib.toFixed(1)} MiB)`);
+console.log(
+	`Built ${relative(repoRoot, bundleDir)} (${files} files, ${mib.toFixed(1)} MiB, ${nativeFileCount} native prebuilds)`,
+);

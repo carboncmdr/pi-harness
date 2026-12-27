@@ -1,6 +1,6 @@
 {
 	"name": "@earendil-works/chord",
-	"version": "1.12.0",
+	"version": "0.0.15",
 	"description": "Object runtime for apps across processes: contracts, documents, a store, links, plugins with hot reload, HTTP, web and terminal clients",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -153,7 +153,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/carboncmdr/pi-harness.git",
 		"directory": "packages/chord"
 	},
 	"engines": {

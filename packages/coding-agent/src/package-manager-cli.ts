@@ -11,7 +11,6 @@ import {
 } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { ModelsError } from "@earendil-works/pi-ai";
-import { Markdown, type MarkdownTheme } from "@earendil-works/pi-tui";
 import chalk from "chalk";
 import lockfile from "proper-lockfile";
 import { selectConfig } from "./cli/config-selector.ts";
@@ -43,7 +42,13 @@ import { spawnProcess, spawnProcessSync, waitForChildProcess } from "./utils/chi
 import { canonicalizePath, getCwdRelativePath } from "./utils/paths.ts";
 import { getPiUserAgent } from "./utils/pi-user-agent.ts";
 import { stripBom } from "./utils/text.ts";
-import { formatVersionCheckError, getLatestPiRelease, isNewerPackageVersion } from "./utils/version-check.ts";
+import {
+	FORK_RELEASES_URL,
+	formatVersionCheckError,
+	getForkReleaseTarballUrl,
+	getLatestPiRelease,
+	isNewerPackageVersion,
+} from "./utils/version-check.ts";
 import {
 	cleanupWindowsSelfUpdateQuarantine,
 	quarantineWindowsNativeDependencies,
@@ -53,9 +58,19 @@ export type PackageCommand = "install" | "remove" | "update" | "list";
 
 type UpdateTarget = { type: "all" } | { type: "self" } | { type: "extensions"; source?: string } | { type: "models" };
 
-const DEFAULT_INSTALLER_API_BASE = "https://pi.dev/api/installer/releases";
 const MANAGED_INSTALL_MARKER = "managed-install.json";
 const MANAGED_RELEASE_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+/**
+ * Resolve the installer API base for managed updates. Unlike upstream, this
+ * fork has no default installer API: without PI_INSTALLER_API_BASE the
+ * upstream pi.dev endpoint must not be contacted, so managed self-updates are
+ * disabled and the user is pointed at the fork's own releases instead.
+ */
+function getInstallerApiBase(): string | undefined {
+	const configured = process.env.PI_INSTALLER_API_BASE?.trim();
+	return configured ? configured.replace(/\/+$/, "") : undefined;
+}
 
 function getActiveManagedInstallRoot(): string | undefined {
 	const configuredRoot = process.env.PI_MANAGED_INSTALL_ROOT?.trim();
@@ -224,6 +239,13 @@ async function runManagedSelfUpdate(managedRoot: string, version: string): Promi
 		throw new Error(`Invalid managed release version: ${version}`);
 	}
 
+	const installerApiBase = getInstallerApiBase();
+	if (!installerApiBase) {
+		throw new Error(
+			`Installer-managed updates need PI_INSTALLER_API_BASE; this fork (carboncmdr/pi-harness) does not run the upstream installer API. Update from the fork's releases at ${FORK_RELEASES_URL} instead.`,
+		);
+	}
+
 	let releaseLock: () => Promise<void>;
 	try {
 		releaseLock = await lockfile.lock(join(managedRoot, "update"), { realpath: false });
@@ -237,10 +259,6 @@ async function runManagedSelfUpdate(managedRoot: string, version: string): Promi
 	let stageDir: string | undefined;
 	try {
 		cleanupManagedStaging(managedRoot);
-		const installerApiBase = (process.env.PI_INSTALLER_API_BASE?.trim() || DEFAULT_INSTALLER_API_BASE).replace(
-			/\/+$/,
-			"",
-		);
 		const releaseUrl = `${installerApiBase}/${encodeURIComponent(version)}`;
 		const stagingRoot = join(managedRoot, "staging");
 		const releasesRoot = join(managedRoot, "releases");
@@ -273,22 +291,6 @@ async function runManagedSelfUpdate(managedRoot: string, version: string): Promi
 	}
 }
 
-const SELF_UPDATE_NOTE_MARKDOWN_THEME: MarkdownTheme = {
-	heading: (text) => chalk.bold(chalk.yellow(text)),
-	link: (text) => chalk.cyan(text),
-	linkUrl: (text) => chalk.dim(text),
-	code: (text) => chalk.yellow(text),
-	codeBlock: (text) => chalk.dim(text),
-	codeBlockBorder: (text) => chalk.dim(text),
-	quote: (text) => chalk.dim(text),
-	quoteBorder: (text) => chalk.dim(text),
-	hr: (text) => chalk.dim(text),
-	listBullet: (text) => chalk.yellow(text),
-	bold: (text) => chalk.bold(text),
-	italic: (text) => chalk.italic(text),
-	strikethrough: (text) => chalk.strikethrough(text),
-	underline: (text) => chalk.underline(text),
-};
 
 interface PackageCommandOptions {
 	command: PackageCommand;
@@ -699,32 +701,11 @@ function printPnpmSelfUpdateMetadataHint(): void {
 	console.error(chalk.yellow(`Run \`pnpm store prune\` and retry \`${APP_NAME} update --self\`.`));
 }
 
-function printSelfUpdateNote(note: string): void {
-	const trimmedNote = note.trim();
-	if (!trimmedNote) {
-		return;
-	}
-
-	console.log();
-	console.log(chalk.bold(chalk.yellow("Update note")));
-	try {
-		const width = Math.max(20, process.stdout.columns ?? 80);
-		const renderedLines = new Markdown(trimmedNote, 0, 0, SELF_UPDATE_NOTE_MARKDOWN_THEME)
-			.render(width)
-			.map((line) => line.trimEnd());
-		console.log(renderedLines.join("\n"));
-	} catch {
-		console.log(trimmedNote);
-	}
-	console.log();
-}
 
 interface SelfUpdatePlan {
-	packageName: string;
 	installSpec: string;
 	version: string;
 	shouldRun: boolean;
-	note?: string;
 }
 
 async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
@@ -740,20 +721,20 @@ async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
 		throw new Error(`Could not determine latest ${APP_NAME} version.`);
 	}
 
-	const packageName = latestRelease.packageName ?? PACKAGE_NAME;
-	const installSpec = `${packageName}@${latestRelease.version}`;
-	if (force || packageName !== PACKAGE_NAME || isNewerPackageVersion(latestRelease.version, VERSION)) {
+	// The fork is not published to the npm registry, so a registry spec would
+	// install the upstream package over this fork install. Always install the
+	// fork's own release tarball instead.
+	const installSpec = getForkReleaseTarballUrl(latestRelease.version);
+	if (force || isNewerPackageVersion(latestRelease.version, VERSION)) {
 		return {
-			packageName,
 			installSpec,
 			version: latestRelease.version,
-			...(latestRelease.note ? { note: latestRelease.note } : {}),
 			shouldRun: true,
 		};
 	}
 
 	console.log(chalk.green(`${APP_NAME} is already up to date (v${VERSION})`));
-	return { packageName, installSpec, version: latestRelease.version, shouldRun: false };
+	return { installSpec, version: latestRelease.version, shouldRun: false };
 }
 
 async function runSelfUpdate(command: SelfUpdateCommand): Promise<void> {
@@ -782,9 +763,6 @@ async function runSelfUpdate(command: SelfUpdateCommand): Promise<void> {
 /** Run the user-configured self-update command, then report the version installed on disk. */
 async function runConfiguredSelfUpdate(argv: string[], plan: SelfUpdatePlan): Promise<void> {
 	const command = makeConfiguredSelfUpdateCommand(argv, plan);
-	if (plan.note) {
-		printSelfUpdateNote(plan.note);
-	}
 	try {
 		await runSelfUpdate(command);
 	} catch (error: unknown) {
@@ -1263,9 +1241,6 @@ export async function handlePackageCommand(
 						return true;
 					}
 					if (managedInstallRoot) {
-						if (selfUpdatePlan.note) {
-							printSelfUpdateNote(selfUpdatePlan.note);
-						}
 						try {
 							console.log(chalk.dim(`Updating managed ${APP_NAME} installation...`));
 							await runManagedSelfUpdate(managedInstallRoot, selfUpdatePlan.version);
@@ -1289,7 +1264,7 @@ export async function handlePackageCommand(
 						return true;
 					}
 					const selfUpdateTarget = {
-						packageName: selfUpdatePlan.packageName,
+						packageName: PACKAGE_NAME,
 						installSpec: selfUpdatePlan.installSpec,
 					};
 					const selfUpdateCommand = getSelfUpdateCommand(PACKAGE_NAME, selfUpdateNpmCommand, selfUpdateTarget);
@@ -1297,9 +1272,6 @@ export async function handlePackageCommand(
 						printSelfUpdateUnavailable(selfUpdateNpmCommand, selfUpdateTarget);
 						process.exitCode = 1;
 						return true;
-					}
-					if (selfUpdatePlan.note) {
-						printSelfUpdateNote(selfUpdatePlan.note);
 					}
 					const bunLauncherShebang = installMethod === "bun" ? readBunLauncherShebang() : undefined;
 					try {
@@ -1318,7 +1290,7 @@ export async function handlePackageCommand(
 						return true;
 					}
 					if (bunLauncherShebang) {
-						restoreLauncherShebang(selfUpdatePlan.packageName, bunLauncherShebang);
+						restoreLauncherShebang(PACKAGE_NAME, bunLauncherShebang);
 					}
 					console.log(chalk.green(`Updated ${APP_NAME} from ${VERSION} to ${selfUpdatePlan.version}`));
 					// The pi.dev installer migrates global npm installs to a managed install

@@ -25,6 +25,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# Resolve the repo root once, while $0's relative path is still valid -- later
+# steps cd into the output directory and re-resolving via dirname "$0" there
+# would point inside it (broke callers that pass a relative --out, e.g. the
+# prerelease workflow and local release runs).
+repo_root="$(pwd)"
 
 SKIP_INSTALL=false
 SKIP_BUILD=false
@@ -186,6 +191,14 @@ for platform in "${PLATFORMS[@]}"; do
         tar -xzf pi-$platform.tar.gz && mv pi "$platform"
     fi
 done
+
+# Build the npm-layout tarball asset consumed by `pi update --self`
+# (see getForkReleaseTarballUrl in
+# packages/coding-agent/src/utils/version-check.ts for the naming convention).
+if [[ "$SKIP_BUILD" == "false" ]]; then
+    echo "==> Building npm-layout tarball..."
+    (cd "$repo_root" && node scripts/build-npm-tarball.mjs --out "$OUTPUT_DIR")
+fi
 
 echo ""
 echo "==> Build complete!"

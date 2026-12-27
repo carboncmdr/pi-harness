@@ -178,9 +178,16 @@ export function compareVersions(v1: ChangelogEntry, v2: ChangelogEntry): number 
 }
 
 /**
- * Get entries newer than lastVersion, or undefined when lastVersion has no major.minor.patch to compare against
+ * Get entries newer than lastVersion, or undefined when lastVersion has no major.minor.patch to compare against.
+ * When currentVersion is given, entries newer than it are dropped too: this fork's changelog keeps the history
+ * inherited from upstream (0.86.0 … 0.10.0), whose numbers are far above the fork's own 0.0.x line, so without the
+ * upper bound every inherited entry counts as new (Issue #75).
  */
-export function getNewEntries(entries: ChangelogEntry[], lastVersion: string): ChangelogEntry[] | undefined {
+export function getNewEntries(
+	entries: ChangelogEntry[],
+	lastVersion: string,
+	currentVersion?: string,
+): ChangelogEntry[] | undefined {
 	// Read only the leading major.minor.patch, like the changelog headings, so a prerelease such as
 	// 0.1.5-20261020.7 counts as 0.1.5 and its notes are not shown again on every launch (#11703).
 	// Alternatives considered: plain string comparison orders 0.10.0 before 0.9.0; numeric localeCompare
@@ -195,7 +202,19 @@ export function getNewEntries(entries: ChangelogEntry[], lastVersion: string): C
 		content: "",
 	};
 
-	return entries.filter((entry) => compareVersions(entry, last) > 0);
+	const currentParts = currentVersion?.trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+	const current: ChangelogEntry | undefined = currentParts
+		? {
+				major: Number(currentParts[1]),
+				minor: Number(currentParts[2]),
+				patch: Number(currentParts[3]),
+				content: "",
+			}
+		: undefined;
+
+	return entries.filter(
+		(entry) => compareVersions(entry, last) > 0 && (!current || compareVersions(entry, current) <= 0),
+	);
 }
 
 // Re-export getChangelogPath from paths.ts for convenience

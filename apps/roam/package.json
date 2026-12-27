@@ -1,11 +1,11 @@
 {
 	"name": "@earendil-works/pi-roam",
-	"version": "1.12.0",
+	"version": "0.0.15",
 	"description": "Pi Roam: one Pi per person (the server, its command `pi-roam`, and the API plugins import)",
 	"type": "module",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/carboncmdr/pi-harness.git",
 		"directory": "apps/roam"
 	},
 	"bin": {
