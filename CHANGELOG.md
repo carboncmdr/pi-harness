@@ -2,6 +2,12 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
+## [1.13.2] - 2026-12-28
+
+### Fixed
+
+- **Release tarball 安装失败**（2026-12-28）。为什么：`scripts/build-npm-tarball.mjs` 的内联包清单硬编码了四个老包，本次同步新增的 `pi-codemode` / `pi-mcp` / `pi-schema` / `pi-durable` / `pi-env` / `pi-telemetry` 仍写在 tarball 的 dependencies 里，`npm install -g` 会去 registry 找不存在的 `@earendil-works/pi-codemode@1.13.1` 而失败（二进制产物不受影响）。改了什么：内联清单改为从 `packages/*/package.json` 动态派生。回归检查：`npm install -g <tarball>` 在 1.13.2 上走通。
+
 ## [1.13.1] - 2026-12-28
 
 ### Fixed
