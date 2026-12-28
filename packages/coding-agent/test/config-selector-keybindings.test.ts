@@ -9,6 +9,7 @@ vi.mock("@earendil-works/pi-tui", async (importOriginal) => {
 	class FakeTui {
 		terminal = { rows: 24 };
 		setClearOnShrink() {}
+		setCursorColor() {}
 		addChild() {}
 		setFocus() {}
 		start() {}
@@ -57,6 +58,8 @@ describe("selectConfig keybindings", () => {
 		const settingsManager = {
 			getTheme: () => undefined,
 			getShowHardwareCursor: () => false,
+			getCursorStyle: () => "block",
+			getCursorColor: () => undefined,
 			getClearOnShrink: () => false,
 		} as unknown as SettingsManager;
 

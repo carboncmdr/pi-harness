@@ -2029,28 +2029,6 @@ export class InteractiveMode {
 			}
 			return theme.fg("dim", `  ${labels.join(", ")}`);
 		};
-		// Grouped compact list: one line per non-empty source scope, names sorted within each line.
-		const formatGroupedCompactList = (
-			groups: Array<{
-				scope: "user" | "project" | "path";
-				paths: Array<{ path: string; sourceInfo?: SourceInfo }>;
-				packages: Map<string, Array<{ path: string; sourceInfo?: SourceInfo }>>;
-			}>,
-			formatName: (item: { path: string; sourceInfo?: SourceInfo }) => string,
-		): string => {
-			const lines = groups
-				.map((group) => {
-					const names = [
-						...group.paths.map((item) => formatName(item)),
-						...Array.from(group.packages.values()).flatMap((items) => items.map((item) => formatName(item))),
-					].filter((name) => name.length > 0);
-					names.sort((a, b) => a.localeCompare(b));
-					return { scope: group.scope, names };
-				})
-				.filter((line) => line.names.length > 0)
-				.map((line) => `  ${line.scope}: ${line.names.join(", ")}`);
-			return theme.fg("dim", lines.join("\n"));
-		};
 		// Bodies are built on demand so the listing follows theme changes.
 		const addLoadedSection = (
 			name: string,
@@ -2132,11 +2110,7 @@ export class InteractiveMode {
 						formatPath: (item) => this.formatDisplayPath(item.path),
 						formatPackagePath: (item) => this.getShortPath(item.path, item.sourceInfo),
 					});
-				const skillCompactList = () =>
-					formatGroupedCompactList(
-						groups,
-						(item) => skills.find((skill) => skill.filePath === item.path)?.name ?? "",
-					);
+				const skillCompactList = () => formatCompactList(skills.map((skill) => skill.name));
 				addLoadedSection("Skills", skillCompactList, skillList);
 			}
 
@@ -2170,11 +2144,7 @@ export class InteractiveMode {
 							this.formatExtensionDisplayPath(this.getShortPath(item.path, item.sourceInfo)),
 					});
 				const extensionLabels = this.getCompactExtensionLabels(extensions);
-				const extensionLabelByPath = new Map(
-					extensions.map((extension, index) => [extension.path, extensionLabels[index]]),
-				);
-				const extensionCompactList = () =>
-					formatGroupedCompactList(groups, (item) => extensionLabelByPath.get(item.path) ?? "");
+				const extensionCompactList = () => formatCompactList(extensionLabels);
 				addLoadedSection("Extensions", extensionCompactList, extList, "mdHeading");
 			}
 		}

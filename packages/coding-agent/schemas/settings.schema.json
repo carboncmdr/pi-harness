@@ -582,6 +582,24 @@
       "type": "boolean",
       "description": "Show the terminal cursor while still positioning it for IME."
     },
+    "cursorStyle": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "block"
+        },
+        {
+          "type": "string",
+          "const": "hardware"
+        }
+      ],
+      "description": "Editor caret style. \"block\" draws a reverse-video cell; \"hardware\" uses the terminal's native cursor.",
+      "default": "block"
+    },
+    "cursorColor": {
+      "type": "string",
+      "description": "Cursor color override for the hardware cursor, e.g. \"#00ff00\"; unset keeps the terminal color."
+    },
     "markdown": {
       "type": "object",
       "properties": {
