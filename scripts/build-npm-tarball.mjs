@@ -10,7 +10,7 @@
 // Requires `npm run build` to have completed (dist/bundle must exist).
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,14 +30,25 @@ const nativePrebuilds = [
 	["win32", "win32-x64", "win32-platform.node"],
 ];
 
-// Workspace packages inlined into the bundle; not published to npm under this
-// fork's version line, so they must not appear as installable dependencies.
-const inlinedWorkspacePackages = [
-	"@earendil-works/chord",
-	"@earendil-works/pi-agent-core",
-	"@earendil-works/pi-ai",
-	"@earendil-works/pi-tui",
-];
+// Every workspace package under packages/ is inlined into the bundle (the bundle
+// build marks no workspace package external), and none of them is published to npm
+// under this fork's version line, so each must be dropped from the tarball's
+// dependencies. Derive the list from the workspace itself so new upstream packages
+// are covered automatically.
+function readWorkspacePackageNames() {
+	const dirs = readdirSync(join(repoRoot, "packages"), { withFileTypes: true })
+		.filter((entry) => entry.isDirectory())
+		.map((entry) => join(repoRoot, "packages", entry.name, "package.json"))
+		.filter((manifestPath) => existsSync(manifestPath));
+	const names = [];
+	for (const manifestPath of dirs) {
+		const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+		if (typeof manifest.name === "string" && manifest.name !== "pi-coding-agent") names.push(manifest.name);
+	}
+	return names;
+}
+
+const inlinedWorkspacePackages = readWorkspacePackageNames();
 
 function parseArgs() {
 	const args = process.argv.slice(2);
