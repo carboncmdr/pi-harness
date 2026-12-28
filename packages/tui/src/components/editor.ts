@@ -795,6 +795,7 @@ export class Editor implements Component, Focusable {
 		if (!isLastSegment && targetIndex === chunk.length && chunk.length > 0) targetIndex = lastGraphemeIndex;
 
 		this.state.cursorLine = visualLine.logicalLine;
+		this.selectAllActive = false;
 		this.setCursorCol(visualLine.startCol + targetIndex);
 		this.lastAction = null;
 		this.exitHistoryBrowsing();

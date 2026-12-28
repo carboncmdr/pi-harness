@@ -2,6 +2,12 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
+## [Unreleased]
+
+### Changed
+
+- **以上游 main（2026-12-26，9811 个提交）为新基线重做本 fork**（2026-12-27）。为什么：fork 自 2026-09-19 断开后积累 73 个本地提交，与上游三个月的重构（新增 `codemode` / `env` / `mcp` / `schema` 包与 `apps/roam` 产品线，删除 `server` / `client` / `protocol` / `session-backends` 与 `coding-agent/src/experimental`）分叉过远，直接 merge 会产生 454 个冲突文件（其中 371 个只源于去 scope 重命名）。改了什么：以上游 main 为新基线，逐项重放本地改动——保留 fork 自己的文档 / 版本号 / GitHub Release 发布链；包名直接采用上游 `@earendil-works/*` scope（发布 tarball 仍在打包时改写为无 scope 的 `pi-coding-agent`）；丢弃模型目录漂移类测试修复、pi-alt 第二身份与去 scope 改名；保留并重做编辑器全选、cursorStyle / cursorColor、启动 changelog 按运行版本裁剪、扩展加载失败不中断、可用性刷新发布顺序、`ApiKeyAuth.isSubscription`、delta splice 分块与 Skills / Extensions 按来源分组。回归检查：macmini 上 `npm run build` 与 `npm run check` 全绿，相关定向测试通过。
+
 ## [0.0.15] - 2026-12-19
 
 ### Changed

@@ -45,7 +45,7 @@ describe("Editor select-all", () => {
 	it("binds Cmd+A to tui.editor.selectAll by default", () => {
 		const keybindings = new KeybindingsManager(TUI_KEYBINDINGS);
 
-		assert.deepStrictEqual(keybindings.getKeys("tui.editor.selectAll"), ["super+a"]);
+		assert.deepStrictEqual(keybindings.getKeys("tui.editor.selectAll"), ["super+a", "ctrl+shift+a"]);
 		assert.strictEqual(keybindings.matches(SELECT_ALL, "tui.editor.selectAll"), true);
 	});
 

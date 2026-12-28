@@ -4,7 +4,7 @@
 
 ## 本项目是什么
 
-Pi agent harness 的独立分叉仓库（2026-09-19 起与上游 earendil-works/pi 断开 fork、自主演进、**不再同步上游**）。TypeScript monorepo：`packages/coding-agent`（CLI / TUI）、`packages/agent`（运行时）、`packages/ai`（多供应商 LLM API）、`packages/tui`（组件库）。
+Pi agent harness 的独立分叉仓库（2026-09-19 起与上游 earendil-works/pi 断开 fork，定期以上游 main 为新基线重放本地补丁的方式同步上游）。TypeScript monorepo：`packages/coding-agent`（CLI / TUI）、`packages/agent`（运行时）、`packages/ai`（多供应商 LLM API）、`packages/tui`（组件库）。
 
 ## 🚨 Git 纪律（本目录可能同时有多个会话）
 

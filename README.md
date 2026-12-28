@@ -12,7 +12,7 @@
 
 # pi-harness
 
-**pi-harness** is an independent fork of the [Pi agent harness](https://github.com/earendil-works/pi) project. The fork was detached from the upstream repository on 2026-09-19 and evolves on its own; it is not affiliated with or synchronized with upstream anymore. Workspace package names are unscoped (`pi-coding-agent`, `pi-ai`, `pi-tui`, …); the release tarball still carries the fork's own package name.
+**pi-harness** is an independent fork of the [Pi agent harness](https://github.com/earendil-works/pi) project. The fork was detached from the upstream repository on 2026-09-19 and periodically re-bases onto upstream `main` (most recently on 2026-12-27); it is not affiliated with upstream. Workspace package names follow upstream's `@earendil-works/*` scope; the release tarball carries the fork's own unscoped package name (`pi-coding-agent`).
 
 * **[pi-coding-agent](packages/coding-agent)**: Interactive coding agent CLI
 * **[pi-agent-core](packages/agent)**: Agent runtime with tool calling and state management
