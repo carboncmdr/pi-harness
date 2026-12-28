@@ -13,6 +13,13 @@ Pi agent harness 的独立分叉仓库（2026-09-19 起与上游 earendil-works/
 - **不 force push**；rebase 冲突只在你自己改的文件里解决，冲突落在你没改的文件就停下来问。
 - commit message 格式：`{feat,fix,docs}[(ai,tui,agent,coding-agent)]: <message>`；**不使用 emoji**（commit / issue / PR / 代码里都不许）。
 
+## feat / fix 先看上游、再回报上游（2026-12-28 用户立）
+
+本项目是 `earendil-works/pi` 的 fork，围绕本项目的 feat / fix：
+
+- **动手前先查上游**（`gh search prs/issues/code -R earendil-works/pi`、读 `upstream/main`）：已有实现就直接借鉴或移植，并在提交与 CHANGELOG 注明出处；没有才自己设计，并把「已查上游、无现成方案」写进 PR。
+- **自己新增的通用 feat/fix 反向给上游提 PR**：完成后评估是否属于上游也会受益的通用改进（TUI 光标与编辑器行为、扩展加载健壮性、模型运行时并发、共用包修复、provider auth 抽象等），是就往 `earendil-works/pi` 提（先 fork 到 `carboncmdr/pi`，一 PR 一件事）；纯 fork 身份类改动（发布链、仓库元数据、更新检查指向本仓）不提。
+
 ## 命令
 
 - **改完代码跑 `npm run check`**（完整输出，**不要 tail**），修掉全部 error / warning / info 再提交。它不跑测试。
