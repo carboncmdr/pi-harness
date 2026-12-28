@@ -2,6 +2,12 @@
 
 Root-level changelog and version baseline for the standalone fork. The root version tracks the `pi-monorepo` workspace root; per-package changes continue to be recorded in `packages/*/CHANGELOG.md`. This file was created on 2026-09-20, after the repository was detached from the earendil-works/pi fork network (2026-09-19), to give the now-independent repo a single root version authority.
 
+## [1.13.1] - 2026-12-28
+
+### Fixed
+
+- **v1.13.0 的发布流水线构建失败**（2026-12-28，[#95](https://github.com/carboncmdr/pi-harness/pull/95)）。为什么：tarball 校验仍要求 `package/bin/pi-alt.js`，而 pi-alt 第二运行身份已随本次上游同步移除，`Build Binaries` 在打包产物校验阶段直接失败，v1.13.0 的 Release 是绕过该断言（`source_ref=main` 恢复构建）才发出去的。改了什么：删掉这条已退役的断言。回归检查：`Build Binaries` 在 v1.13.1 上从头走完 build / 三平台 smoke / stage / publish。
+
 ## [1.13.0] - 2026-12-28
 
 ### Changed
