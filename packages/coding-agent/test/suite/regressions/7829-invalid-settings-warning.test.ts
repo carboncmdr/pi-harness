@@ -1,4 +1,4 @@
-import { Container } from "pi-tui";
+import { Container } from "@earendil-works/pi-tui";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { AgentSessionRuntimeDiagnostic } from "../../../src/core/agent-session-services.ts";
 import { InteractiveMode } from "../../../src/modes/interactive/interactive-mode.ts";
@@ -32,7 +32,13 @@ describe("issue #7829 invalid settings warning", () => {
 				ui: { requestRender: vi.fn() },
 				version: "test",
 				showWarning: (InteractiveMode.prototype as unknown as { showWarning(message: string): void }).showWarning,
+				showRuntimeDiagnostics: (
+					InteractiveMode.prototype as unknown as {
+						showRuntimeDiagnostics(diagnostics: readonly AgentSessionRuntimeDiagnostic[]): void;
+					}
+				).showRuntimeDiagnostics,
 				session: harness.session,
+				keybindings: { getLoadError: () => undefined },
 				checkForPackageUpdates: vi.fn().mockResolvedValue([]),
 				checkTmuxKeyboardSetup: vi.fn().mockResolvedValue(undefined),
 				maybeWarnAboutAnthropicSubscriptionAuth: vi.fn(),

@@ -161,8 +161,9 @@ export function parseChangelog(changelogPath: string): ChangelogEntry[] {
 		}
 
 		return entries;
-	} catch (error) {
-		console.error(`Warning: Could not parse changelog: ${error}`);
+	} catch {
+		// Shown in the TUI (startup notes, /changelog), where printing would draw over the screen. An unreadable
+		// changelog shows no notes instead.
 		return [];
 	}
 }
@@ -176,34 +177,44 @@ export function compareVersions(v1: ChangelogEntry, v2: ChangelogEntry): number 
 	return v1.patch - v2.patch;
 }
 
-function parseVersionString(version: string): ChangelogEntry {
-	const parts = version.split(".").map(Number);
-	return {
-		major: parts[0] || 0,
-		minor: parts[1] || 0,
-		patch: parts[2] || 0,
-		content: "",
-	};
-}
-
 /**
- * Get entries newer than lastVersion and not newer than currentVersion.
- *
- * The upper bound is required because this fork's CHANGELOG keeps the history inherited
- * from upstream (0.86.0 … 0.10.0), whose version numbers are far ahead of the fork's own
- * 0.0.x line. Comparing against lastVersion alone classified every inherited entry as new,
- * so the second identity replayed the entire history on each start (Issue #75).
- * Entries above the running version are never "new".
+ * Get entries newer than lastVersion, or undefined when lastVersion has no major.minor.patch to compare against.
+ * When currentVersion is given, entries newer than it are dropped too: this fork's changelog keeps the history
+ * inherited from upstream (0.86.0 … 0.10.0), whose numbers are far above the fork's own 0.0.x line, so without the
+ * upper bound every inherited entry counts as new (Issue #75).
  */
 export function getNewEntries(
 	entries: ChangelogEntry[],
 	lastVersion: string,
-	currentVersion: string,
-): ChangelogEntry[] {
-	const last = parseVersionString(lastVersion);
-	const current = parseVersionString(currentVersion);
+	currentVersion?: string,
+): ChangelogEntry[] | undefined {
+	// Read only the leading major.minor.patch, like the changelog headings, so a prerelease such as
+	// 0.1.5-20261020.7 counts as 0.1.5 and its notes are not shown again on every launch (#11703).
+	// Alternatives considered: plain string comparison orders 0.10.0 before 0.9.0; numeric localeCompare
+	// works by accident and is locale-dependent; strict semver orders 0.1.5-x before 0.1.5, which repeats
+	// the [0.1.5] notes forever.
+	const parts = lastVersion.trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+	if (!parts) return undefined;
+	const last: ChangelogEntry = {
+		major: Number(parts[1]),
+		minor: Number(parts[2]),
+		patch: Number(parts[3]),
+		content: "",
+	};
 
-	return entries.filter((entry) => compareVersions(entry, last) > 0 && compareVersions(entry, current) <= 0);
+	const currentParts = currentVersion?.trim().match(/^v?(\d+)\.(\d+)\.(\d+)/);
+	const current: ChangelogEntry | undefined = currentParts
+		? {
+				major: Number(currentParts[1]),
+				minor: Number(currentParts[2]),
+				patch: Number(currentParts[3]),
+				content: "",
+			}
+		: undefined;
+
+	return entries.filter(
+		(entry) => compareVersions(entry, last) > 0 && (!current || compareVersions(entry, current) <= 0),
+	);
 }
 
 // Re-export getChangelogPath from paths.ts for convenience

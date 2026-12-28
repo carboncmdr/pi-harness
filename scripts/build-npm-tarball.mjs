@@ -33,10 +33,10 @@ const nativePrebuilds = [
 // Workspace packages inlined into the bundle; not published to npm under this
 // fork's version line, so they must not appear as installable dependencies.
 const inlinedWorkspacePackages = [
-	"chord",
-	"pi-agent-core",
-	"pi-ai",
-	"pi-tui",
+	"@earendil-works/chord",
+	"@earendil-works/pi-agent-core",
+	"@earendil-works/pi-ai",
+	"@earendil-works/pi-tui",
 ];
 
 function parseArgs() {
@@ -79,6 +79,9 @@ function rewritePackageJson(path) {
 		delete manifest.dependencies?.[name];
 	}
 	delete manifest.devDependencies;
+	// The published tarball keeps the fork's unscoped package name so the release asset stays
+	// pi-coding-agent-<version>.tgz and the install path carries no upstream scope.
+	manifest.name = "pi-coding-agent";
 	delete manifest.overrides;
 	manifest.main = "./dist/bundle/index.js";
 	manifest.exports = {

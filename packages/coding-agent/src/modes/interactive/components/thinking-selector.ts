@@ -1,4 +1,4 @@
-import type { ThinkingLevel } from "pi-agent-core";
+import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import {
 	Container,
 	type Focusable,
@@ -10,7 +10,7 @@ import {
 	type SelectListLayoutOptions,
 	Spacer,
 	Text,
-} from "pi-tui";
+} from "@earendil-works/pi-tui";
 import { getSelectListTheme, theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyDisplayText } from "./keybinding-hints.ts";
@@ -22,11 +22,11 @@ const THINKING_SELECT_LIST_LAYOUT: SelectListLayoutOptions = {
 
 const LEVEL_DESCRIPTIONS: Record<ThinkingLevel, string> = {
 	off: "No reasoning",
-	minimal: "Very brief reasoning (~1k tokens)",
-	low: "Light reasoning (~2k tokens)",
-	medium: "Moderate reasoning (~8k tokens)",
-	high: "Deep reasoning (~16k tokens)",
-	xhigh: "Extra-high reasoning (~32k tokens)",
+	minimal: "Very brief reasoning",
+	low: "Light reasoning",
+	medium: "Moderate reasoning",
+	high: "Deep reasoning",
+	xhigh: "Extra-high reasoning",
 	max: "Maximum reasoning",
 };
 
@@ -144,8 +144,11 @@ export class ThinkingSelectorComponent extends Container implements Focusable {
 			return;
 		}
 
+		// Cursor keys leave the query as it is and must not rebuild the list.
+		const previousQuery = this.searchInput.getValue();
 		this.searchInput.handleInput(keyData);
-		this.applyFilter(this.searchInput.getValue());
+		const query = this.searchInput.getValue();
+		if (query !== previousQuery) this.applyFilter(query);
 	}
 
 	getSelectList(): SelectList {

@@ -7,10 +7,10 @@ import { normalizeContext } from "../src/utils/transcript.ts";
 
 function createModel(): Model<"azure-openai-responses"> {
 	return {
-		id: "gpt-5.4-mini",
+		id: "gpt-5-mini",
 		name: "GPT-5 Mini",
 		api: "azure-openai-responses",
-		provider: "azure-openai-responses",
+		provider: "azure",
 		baseUrl: "https://example.invalid",
 		reasoning: true,
 		input: ["text"],
@@ -75,7 +75,7 @@ function getReplayedReasoning(model: Model<"azure-openai-responses">, assistant:
 			{ role: "user", content: "follow-up", timestamp: Date.now() },
 		],
 	});
-	const input = convertResponsesMessages(model, context, new Set(["azure-openai-responses"]));
+	const input = convertResponsesMessages(model, context, new Set(["azure"]));
 	return input.find((item) => item.type === "reasoning");
 }
 

@@ -12,7 +12,7 @@
 
 # pi-harness
 
-**pi-harness** 是 [Pi agent harness](https://github.com/earendil-works/pi) 项目的独立分叉：2026-09-19 起在 GitHub 断开与原上游的 fork 关系，此后自主演进、不再与上游同步，与原作者及上游社区无关联。workspace 包名已去掉 scope（`pi-coding-agent`、`pi-ai`、`pi-tui` 等），发布 tarball 仍使用本 fork 自己的包名。
+**pi-harness** 是 [Pi agent harness](https://github.com/earendil-works/pi) 项目的独立分叉：2026-09-19 起在 GitHub 断开与原上游的 fork 关系，此后以「以上游 main 为新基线重放本地补丁」的方式定期同步上游（最近一次 2026-12-27），与原作者及上游社区无关联。workspace 包名沿用上游的 `@earendil-works/*` scope，发布 tarball 使用本 fork 自己的无 scope 包名（`pi-coding-agent`）。
 
 * **[pi-coding-agent](packages/coding-agent)**：交互式 coding agent CLI
 * **[pi-agent-core](packages/agent)**：agent 运行时（工具调用与状态管理）

@@ -53,7 +53,7 @@ interface ProviderModelPair {
 
 const PROVIDER_MODEL_PAIRS: ProviderModelPair[] = [
 	// Anthropic
-	{ provider: "anthropic", model: "claude-sonnet-4-6", label: "anthropic-claude-sonnet-4-5" },
+	{ provider: "anthropic", model: "claude-sonnet-4-5", label: "anthropic-claude-sonnet-4-5" },
 	// Google
 	{ provider: "google", model: "gemini-3-flash-preview", label: "google-gemini-3-flash-preview" },
 	// OpenAI
@@ -63,12 +63,12 @@ const PROVIDER_MODEL_PAIRS: ProviderModelPair[] = [
 		label: "openai-completions-gpt-4o-mini",
 		apiOverride: "openai-completions",
 	},
-	{ provider: "openai", model: "gpt-5.4-mini", label: "openai-responses-gpt-5-mini" },
-	{ provider: "azure-openai-responses", model: "gpt-4o-mini", label: "azure-openai-responses-gpt-4o-mini" },
+	{ provider: "openai", model: "gpt-5.4-mini", label: "openai-responses-gpt-5.4-mini" },
+	{ provider: "azure", model: "gpt-4o-mini", label: "azure-gpt-4o-mini" },
 	// OpenAI Codex
-	{ provider: "openai-codex", model: "gpt-5.5", label: "openai-codex-gpt-5.5" },
+	{ provider: "openai-codex", model: "gpt-6.1-sol", label: "openai-codex-gpt-6.1-sol" },
 	// GitHub Copilot
-	{ provider: "github-copilot", model: "claude-sonnet-4.6", label: "copilot-claude-sonnet-4.5" },
+	{ provider: "github-copilot", model: "claude-sonnet-4.5", label: "copilot-claude-sonnet-4.5" },
 	{ provider: "github-copilot", model: "gpt-5.1-codex", label: "copilot-gpt-5.1-codex" },
 	{ provider: "github-copilot", model: "gemini-3-flash-preview", label: "copilot-gemini-3-flash-preview" },
 	{ provider: "github-copilot", model: "grok-code-fast-1", label: "copilot-grok-code-fast-1" },
@@ -83,16 +83,16 @@ const PROVIDER_MODEL_PAIRS: ProviderModelPair[] = [
 	// Cerebras
 	{ provider: "cerebras", model: "zai-glm-4.7", label: "cerebras-zai-glm-4.7" },
 	// Cloudflare Workers AI
-	{ provider: "cloudflare-workers-ai", model: "@cf/openai/gpt-oss-120b", label: "cloudflare-kimi-k2.6" },
+	{ provider: "cloudflare-workers-ai", model: "@cf/zai-org/glm-5.3", label: "cloudflare-glm-5.3" },
 	// Cloudflare AI Gateway
 	{
 		provider: "cloudflare-ai-gateway",
-		model: "workers-ai/@cf/openai/gpt-oss-120b",
-		label: "cloudflare-gateway-kimi-k2.6",
+		model: "workers-ai/@cf/zai-org/glm-5.3",
+		label: "cloudflare-gateway-glm-5.3",
 	},
 	{
 		provider: "cloudflare-ai-gateway",
-		model: "claude-sonnet-4-6",
+		model: "claude-sonnet-4-5",
 		label: "cloudflare-gateway-claude-sonnet-4-5",
 		upstreamApiKeyEnv: "ANTHROPIC_API_KEY",
 	},
@@ -112,14 +112,16 @@ const PROVIDER_MODEL_PAIRS: ProviderModelPair[] = [
 	{ provider: "baseten", model: "zai-org/GLM-5.2", label: "baseten-glm-5.2" },
 	// Kimi For Coding
 	{ provider: "kimi-coding", model: "kimi-for-coding", label: "kimi-for-coding" },
+	// Meta
+	{ provider: "meta", model: "muse-spark-1.3", label: "meta-muse-spark-1.3" },
 	// Mistral
-	{ provider: "mistral", model: "devstral-medium-latest", label: "mistral-devstral-medium" },
+	{ provider: "mistral", model: "mistral-medium-latest", label: "mistral-medium" },
 	// MiniMax
 	{ provider: "minimax", model: "MiniMax-M2.7", label: "minimax-m2.7" },
 	{ provider: "minimax-cn", model: "MiniMax-M2.7", label: "minimax-m2.7" },
 	// OpenCode Zen
 	{ provider: "opencode", model: "big-pickle", label: "zen-big-pickle" },
-	{ provider: "opencode", model: "claude-sonnet-4-6", label: "zen-claude-sonnet-4-5" },
+	{ provider: "opencode", model: "claude-sonnet-4-5", label: "zen-claude-sonnet-4-5" },
 	{ provider: "opencode", model: "gemini-3-flash", label: "zen-gemini-3-flash" },
 	{ provider: "opencode", model: "glm-4.7-free", label: "zen-glm-4.7-free" },
 	{ provider: "opencode", model: "gpt-5.2-codex", label: "zen-gpt-5.2-codex" },
@@ -147,8 +149,23 @@ const PROVIDER_MODEL_PAIRS: ProviderModelPair[] = [
 	},
 	{
 		provider: "qwen-token-plan-individual",
-		model: "glm-5.3",
+		model: "glm-5.2",
 		label: "qwen-token-plan-individual-glm-5.2",
+	},
+	{
+		provider: "qwen-token-plan-individual-cn",
+		model: "qwen3.8-max",
+		label: "qwen-token-plan-individual-cn-qwen3.8-max",
+	},
+	{
+		provider: "qwen-token-plan-individual-cn",
+		model: "deepseek-v4-flash-0731",
+		label: "qwen-token-plan-individual-cn-deepseek-v4-flash-0731",
+	},
+	{
+		provider: "qwen-token-plan-individual-cn",
+		model: "glm-5.2",
+		label: "qwen-token-plan-individual-cn-glm-5.2",
 	},
 ];
 
@@ -175,7 +192,7 @@ async function getApiKey(provider: string): Promise<string | undefined> {
  * Synchronous check for API key availability (env vars only, for skipIf)
  */
 function hasApiKey(pair: ProviderModelPair): boolean {
-	if (pair.provider === "azure-openai-responses") {
+	if (pair.provider === "azure") {
 		return hasAzureOpenAICredentials();
 	}
 	if (pair.provider === "cloudflare-workers-ai") {

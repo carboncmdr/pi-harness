@@ -1,8 +1,8 @@
+import type { AgentMessage } from "@earendil-works/pi-agent-core";
+import type { AssistantMessage, Usage } from "@earendil-works/pi-ai/compat";
+import { getModel } from "@earendil-works/pi-ai/compat";
 import { readFileSync } from "fs";
 import { join } from "path";
-import type { AgentMessage } from "pi-agent-core";
-import type { AssistantMessage, Usage } from "pi-ai/compat";
-import { getModel } from "pi-ai/compat";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	type CompactionSettings,
@@ -63,7 +63,7 @@ function createAssistantMessage(text: string, usage?: Usage): AssistantMessage {
 		timestamp: Date.now(),
 		api: "anthropic-messages",
 		provider: "anthropic",
-		model: "claude-sonnet-4-6",
+		model: "claude-sonnet-4-5",
 	};
 }
 
@@ -269,6 +269,23 @@ describe("estimateContextTokens", () => {
 		expect(estimate.trailingTokens).toBeGreaterThan(0);
 		expect(estimate.tokens).toBe(150 + estimate.trailingTokens);
 	});
+
+	it("does not count !! bash output that is excluded from the LLM context", () => {
+		const bash = (excludeFromContext: boolean): AgentMessage => ({
+			role: "bashExecution",
+			command: "git diff",
+			output: "x".repeat(800),
+			exitCode: 0,
+			cancelled: false,
+			truncated: false,
+			timestamp: Date.now(),
+			excludeFromContext,
+		});
+		const anchor = [createUserMessage("Hello"), createAssistantMessage("Hi", createMockUsage(100, 50))];
+
+		expect(estimateContextTokens([...anchor, bash(true)]).trailingTokens).toBe(0);
+		expect(estimateContextTokens([...anchor, bash(false)]).trailingTokens).toBe(202);
+	});
 });
 
 describe("shouldCompact", () => {
@@ -423,7 +440,7 @@ describe("buildSessionContext", () => {
 		const loaded = buildSessionContext(entries);
 		expect(loaded.messages.length).toBe(4);
 		expect(loaded.thinkingLevel).toBe("off");
-		expect(loaded.model).toEqual({ provider: "anthropic", modelId: "claude-sonnet-4-6" });
+		expect(loaded.model).toEqual({ provider: "anthropic", modelId: "claude-sonnet-4-5" });
 	});
 
 	it("should handle single compaction", () => {
@@ -492,7 +509,7 @@ describe("buildSessionContext", () => {
 
 		const loaded = buildSessionContext(entries);
 		// model_change is later overwritten by assistant message's model info
-		expect(loaded.model).toEqual({ provider: "anthropic", modelId: "claude-sonnet-4-6" });
+		expect(loaded.model).toEqual({ provider: "anthropic", modelId: "claude-sonnet-4-5" });
 		expect(loaded.thinkingLevel).toBe("high");
 	});
 });

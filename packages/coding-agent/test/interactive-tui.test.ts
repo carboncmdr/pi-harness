@@ -1,9 +1,18 @@
-import type { Component, Terminal, TUI } from "pi-tui";
-import { Container, getKeybindings, isViewportTUI, ScrollView, setKeybindings, Text } from "pi-tui";
+import type { Component, Terminal, TUI, WheelScrollLines } from "@earendil-works/pi-tui";
+import {
+	Container,
+	Editor,
+	getKeybindings,
+	isViewportTUI,
+	ScrollView,
+	setKeybindings,
+	Text,
+} from "@earendil-works/pi-tui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
 import type { FullscreenExitOutput, TuiMode } from "../src/core/settings-manager.ts";
+import { createChatViewport } from "../src/modes/interactive/chat-viewport.ts";
 import {
 	BranchSummaryStatusIndicator,
 	CompactionStatusIndicator,
@@ -12,15 +21,17 @@ import {
 	type StatusIndicatorKind,
 	WorkingStatusIndicator,
 } from "../src/modes/interactive/components/status-indicator.ts";
+import * as externalEditor from "../src/modes/interactive/external-editor.ts";
 import {
 	createInteractiveTui,
 	createInteractiveTuiReference,
 	InteractiveMode,
 } from "../src/modes/interactive/interactive-mode.ts";
-import { initTheme } from "../src/modes/interactive/theme/theme.ts";
+import { getEditorTheme, initTheme } from "../src/modes/interactive/theme/theme.ts";
 
 const clipboardMocks = vi.hoisted(() => ({
 	copyToClipboard: vi.fn<(text: string) => Promise<void>>(),
+	readClipboardFilePaths: vi.fn<() => Promise<string[] | null>>(),
 	readClipboardText: vi.fn<() => Promise<string | null>>(),
 }));
 
@@ -53,7 +64,6 @@ describe("createInteractiveTui", () => {
 		const mainTui = createInteractiveTui({
 			tuiMode: "regular",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal: mainTerminal,
 		});
@@ -68,7 +78,6 @@ describe("createInteractiveTui", () => {
 		const altTui = createInteractiveTui({
 			tuiMode: "fullscreen",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal: altTerminal,
 		});
@@ -88,7 +97,6 @@ describe("createInteractiveTui", () => {
 		const ui = createInteractiveTui({
 			tuiMode: "fullscreen",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal,
 		});
@@ -115,7 +123,6 @@ describe("createInteractiveTui", () => {
 		const renderer = createInteractiveTui({
 			tuiMode: "regular",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal,
 		});
@@ -130,7 +137,14 @@ describe("createInteractiveTui", () => {
 		renderer.setFocus(component);
 
 		type SwitchContext = {
-			runtimeHost: { session: { settingsManager: { getFullscreenCopyOnSelect: () => boolean } } };
+			runtimeHost: {
+				session: {
+					settingsManager: {
+						getFullscreenCopyOnSelect: () => boolean;
+						getFullscreenWheelScrollLines: () => WheelScrollLines;
+					};
+				};
+			};
 			renderer: ReturnType<typeof createInteractiveTui>;
 			ui: TUI;
 			fullscreenLayoutRoot: Component;
@@ -139,7 +153,11 @@ describe("createInteractiveTui", () => {
 			extensionTerminalInputSubscriptions: Set<never>;
 		};
 		const context = Object.assign(Object.create(InteractiveMode.prototype), {
-			runtimeHost: { session: { settingsManager: { getFullscreenCopyOnSelect: () => true } } },
+			runtimeHost: {
+				session: {
+					settingsManager: { getFullscreenCopyOnSelect: () => true, getFullscreenWheelScrollLines: () => "auto" },
+				},
+			},
 			renderer,
 			ui: undefined as unknown as TUI,
 			fullscreenLayoutRoot: component,
@@ -170,6 +188,55 @@ describe("createInteractiveTui", () => {
 
 		expect(stableUi.mode).toBe("fullscreen");
 		expect([terminal.startCount, terminal.stopCount]).toEqual([2, 2]);
+	});
+});
+
+describe("InteractiveMode external editor", () => {
+	it("prints one full transcript for each launch and resumes fullscreen with the edited prompt", async () => {
+		initTheme("dark");
+		const terminal = new RecordingTerminal(60, 10);
+		const renderer = createInteractiveTui({
+			tuiMode: "fullscreen",
+			showHardwareCursor: false,
+			logDirectory: "/tmp",
+			terminal,
+		});
+		const ui = createInteractiveTuiReference(() => renderer);
+		const editor = new Editor(ui, getEditorTheme());
+		const messages = Array.from({ length: 30 }, (_, i) => `message ${i}`);
+		const parts = {
+			document: new Text(messages.join("\n"), 0, 0),
+			pendingMessages: new Container(),
+			status: new Container(),
+			editor,
+			footer: new Text("footer", 0, 0),
+		};
+		for (const part of Object.values(parts)) ui.addChild(part);
+		renderer.setLayoutRoot(createChatViewport(parts).root);
+		ui.setFocus(editor);
+		const context = { ui, editor, settingsManager: { getExternalEditorCommand: () => "editor" } };
+		const { handleOpenExternalEditor } = InteractiveMode.prototype as unknown as {
+			handleOpenExternalEditor(this: typeof context): Promise<void>;
+		};
+		const launch = vi.spyOn(externalEditor, "editInExternalEditor");
+		ui.start();
+		try {
+			await terminal.waitForRender();
+			for (const prompt of ["first edit", "second edit"]) {
+				launch.mockImplementationOnce(async () => {
+					await terminal.flush();
+					const rows = terminal.getScrollBuffer().filter((line) => line.startsWith("message "));
+					expect(rows.map((line) => line.trimEnd())).toEqual(messages);
+					return { status: "complete", content: prompt };
+				});
+				await handleOpenExternalEditor.call(context);
+				await terminal.waitForRender();
+				expect(terminal.getViewport().join("\n")).toContain(prompt);
+				expect(terminal.getScrollBuffer()).toHaveLength(terminal.rows);
+			}
+		} finally {
+			ui.stop({ preserveScreen: true });
+		}
 	});
 });
 
@@ -220,7 +287,6 @@ describe("InteractiveMode copy confirmation", () => {
 		const ui = createInteractiveTui({
 			tuiMode: "fullscreen",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal,
 			fullscreenCopyOnSelect: false,
@@ -264,7 +330,6 @@ describe("InteractiveMode copy confirmation", () => {
 		const ui = createInteractiveTui({
 			tuiMode: "fullscreen",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal,
 		});
@@ -307,7 +372,6 @@ describe("InteractiveMode copy confirmation", () => {
 		const ui = createInteractiveTui({
 			tuiMode: "fullscreen",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal,
 		});
@@ -339,7 +403,6 @@ describe("InteractiveMode copy confirmation", () => {
 		const ui = createInteractiveTui({
 			tuiMode: "regular",
 			showHardwareCursor: false,
-			cursorStyle: "block",
 			logDirectory: "/tmp",
 			terminal: new RecordingTerminal(),
 		});
@@ -356,6 +419,46 @@ describe("InteractiveMode copy confirmation", () => {
 
 		expect(showStatus).toHaveBeenCalledWith("Copied last agent message to clipboard");
 		expect(showError).not.toHaveBeenCalled();
+	});
+});
+
+type RenderSessionEntriesContext = {
+	renderer: ReturnType<typeof createInteractiveTui>;
+	renderSessionItems: (items: unknown[]) => void;
+};
+
+describe("InteractiveMode transcript rebuild", () => {
+	it("drops the fullscreen selection when session entries are re-rendered", async () => {
+		// Regression test for #9311: selection coordinates survived session switches.
+		const terminal = new RecordingTerminal(40, 4);
+		const ui = createInteractiveTui({
+			tuiMode: "fullscreen",
+			showHardwareCursor: false,
+			logDirectory: "/tmp",
+			terminal,
+			fullscreenCopyOnSelect: false,
+		});
+		ui.addChild(new Text("alpha\nbeta\ngamma\ndelta", 0, 0));
+		const context: RenderSessionEntriesContext = { renderer: ui, renderSessionItems: vi.fn() };
+		const { renderSessionEntries } = InteractiveMode.prototype as unknown as {
+			renderSessionEntries(this: RenderSessionEntriesContext, entries: unknown[]): void;
+		};
+
+		ui.start();
+		try {
+			await terminal.waitForRender();
+			terminal.sendInput("\x1b[<0;1;1M");
+			terminal.sendInput("\x1b[<32;4;2M");
+			terminal.sendInput("\x1b[<0;4;2m");
+			await terminal.waitForRender();
+			expect(ui.hasActiveSelection()).toBe(true);
+
+			renderSessionEntries.call(context, []);
+
+			expect(ui.hasActiveSelection()).toBe(false);
+		} finally {
+			ui.stop();
+		}
 	});
 });
 

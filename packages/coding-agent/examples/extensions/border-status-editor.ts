@@ -1,6 +1,11 @@
-import { CustomEditor, type ExtensionAPI, type ExtensionContext, type KeybindingsManager } from "pi-coding-agent";
-import type { Component, EditorTheme, TUI } from "pi-tui";
-import { truncateToWidth, visibleWidth } from "pi-tui";
+import {
+	CustomEditor,
+	type ExtensionAPI,
+	type ExtensionContext,
+	type KeybindingsManager,
+} from "@earendil-works/pi-coding-agent";
+import type { Component, EditorTheme, TUI } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 function fitBorder(
 	left: string,

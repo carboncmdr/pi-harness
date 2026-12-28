@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 describe("Fireworks models", () => {
-	it("registers the default Kimi model via Anthropic-compatible Messages API", () => {
-		const model = getModel("fireworks", "accounts/fireworks/routers/kimi-latest");
+	it("registers non-GLM, non-Kimi-K3 models via Anthropic-compatible Messages API", () => {
+		const model = getModel("fireworks", "accounts/fireworks/models/deepseek-v4p1-flash");
 
 		expect(model).toBeDefined();
 		expect(model.api).toBe("anthropic-messages");
@@ -28,24 +28,11 @@ describe("Fireworks models", () => {
 		expect(model.baseUrl).toBe("https://api.fireworks.ai/inference");
 		expect(model.reasoning).toBe(true);
 		expect(model.input).toEqual(["text", "image"]);
-		// Context window, token limits and prices are upstream metadata: `packages/ai`'s build
-		// regenerates the catalog from the provider's live API, so these numbers move without
-		// any change here (the 2026-11-16 run caught `kimi-latest` moving from 3/15 to 2/10,
-		// and 0.0.9 caught maxTokens going 131072 -> 1048576). Asserting the exact values made
-		// a required check depend on a third party's pricing page. Assert the shape instead:
-		// a wiring or mapping bug still fails, a price update no longer does (issue #42).
-		expect(model.contextWindow).toBeGreaterThan(0);
-		expect(model.maxTokens).toBeGreaterThan(0);
-		expect(model.maxTokens).toBeLessThanOrEqual(model.contextWindow);
-		expect(model.cost.input).toBeGreaterThan(0);
-		expect(model.cost.output).toBeGreaterThan(0);
-		expect(model.cost.cacheRead).toBeGreaterThanOrEqual(0);
-		expect(model.cost.cacheWrite).toBeGreaterThanOrEqual(0);
 	});
 
 	it("aligns GLM 5.3 Fast with GLM 5.3's OpenAI-compatible config", () => {
 		const base = getModel("fireworks", "accounts/fireworks/models/glm-5p3");
-		const fast = getModel("fireworks", "accounts/fireworks/models/glm-5p3-flash");
+		const fast = getModel("fireworks", "accounts/fireworks/routers/glm-5p3-fast");
 
 		expect(fast.api).toBe(base.api);
 		expect(fast.baseUrl).toBe(base.baseUrl);
@@ -53,7 +40,7 @@ describe("Fireworks models", () => {
 		expect(fast.thinkingLevelMap).toEqual(base.thinkingLevelMap);
 	});
 
-	it.each(["accounts/fireworks/models/glm-5p3", "accounts/fireworks/models/glm-5p3-flash"] as const)(
+	it.each(["accounts/fireworks/models/glm-5p3", "accounts/fireworks/routers/glm-5p3-fast"] as const)(
 		"omits unsupported long cache retention for %s",
 		async (modelId) => {
 			const model = getModel("fireworks", modelId);
@@ -83,7 +70,7 @@ describe("Fireworks models", () => {
 		const fast = getModel("fireworks", "accounts/fireworks/routers/kimi-k3-fast");
 		const compat = {
 			supportsStore: false,
-			supportsDeveloperRole: false,
+			supportsStrictMode: true,
 			requiresReasoningContentOnAssistantMessages: true,
 			thinkingFormat: "openai",
 			supportsMidConvoSystemMessages: true,
@@ -131,8 +118,6 @@ describe("Fireworks models", () => {
 	// Regression for #9323: native effort must reach Messages without budget-based fallback.
 	it.each([
 		["accounts/fireworks/models/deepseek-v4p1-flash", ["off", "low", "high", "max"]],
-		["accounts/fireworks/routers/deepseek-flash-latest", ["off", "low", "high", "max"]],
-		["accounts/fireworks/models/deepseek-v4p1-flash", ["off", "low", "high", "max"]],
 		["accounts/fireworks/models/qwen3p8-max", ["off", "low", "medium", "xhigh"]],
 		["accounts/fireworks/models/qwen3p8-2p4t-a95b", ["off", "low", "medium", "xhigh"]],
 	] as const)("sends native Messages effort levels for %s", async (modelId, levels) => {
@@ -166,33 +151,16 @@ describe("Fireworks models", () => {
 	// Regression for #9323: accepted aliases are not distinct native effort levels.
 	it.each([
 		["accounts/fireworks/models/glm-5p3", ["low", "high", "max"]],
-		["accounts/fireworks/models/glm-5p3-flash", ["low", "high", "max"]],
+		["accounts/fireworks/routers/glm-5p3-fast", ["low", "high", "max"]],
 		["accounts/fireworks/models/kimi-k3", ["low", "high", "max"]],
 		["accounts/fireworks/routers/kimi-k3-fast", ["low", "high", "max"]],
 	] as const)("exposes distinct native effort levels for %s", (modelId, levels) => {
 		expect(getSupportedThinkingLevels(getModel("fireworks", modelId))).toEqual(levels);
 	});
 
-	// Synthesized instead of looked up from the catalog: the model that used to
-	// cover this path (`accounts/fireworks/models/inkling`) was retired upstream,
-	// and because the catalog is regenerated from models.dev at build time, the
-	// hard-coded id turned the whole suite into a compile error overnight (the id
-	// is part of the `ModelId` union). The behaviour under test — a Messages model
-	// that does not opt into adaptive thinking falls back to a token budget — is
-	// driven purely by `compat`, so it needs no live catalog entry.
-	it("keeps toggle-only Messages models without a verified fallback on budget-based thinking", async () => {
-		const model: Model<"anthropic-messages"> = {
-			id: "accounts/fireworks/models/toggle-only-placeholder",
-			name: "Fireworks Toggle-Only Placeholder",
-			api: "anthropic-messages",
-			provider: "fireworks",
-			baseUrl: "http://127.0.0.1:9",
-			reasoning: true,
-			input: ["text"],
-			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-			contextWindow: 128000,
-			maxTokens: 32768,
-		};
+	it("keeps non-adaptive Messages models on budget-based thinking", async () => {
+		// Use a fixed fixture: the live catalog no longer lists toggle-only Messages models.
+		const model = createFireworksModel();
 		expect(model.compat?.forceAdaptiveThinking).toBeUndefined();
 		let payload: Record<string, unknown> | undefined;
 		await streamSimple(

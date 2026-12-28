@@ -40,10 +40,10 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Api, Model } from "pi-ai";
-import type { ExtensionAPI, ExtensionContext } from "pi-coding-agent";
-import { CONFIG_DIR_NAME, DynamicBorder, getAgentDir } from "pi-coding-agent";
-import { Container, Key, type SelectItem, SelectList, Text } from "pi-tui";
+import type { Api, Model } from "@earendil-works/pi-ai";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { CONFIG_DIR_NAME, DynamicBorder, getAgentDir } from "@earendil-works/pi-coding-agent";
+import { Container, Key, type SelectItem, SelectList, Text } from "@earendil-works/pi-tui";
 
 // Preset configuration
 interface Preset {
@@ -252,6 +252,8 @@ export default function presetExtension(pi: ExtensionAPI) {
 			container.addChild(new DynamicBorder((str) => theme.fg("accent", str)));
 
 			return {
+				// Let PageUp/PageDown page the list instead of scrolling the fullscreen transcript.
+				capturesViewportInput: selectList.capturesViewportInput,
 				render(width: number) {
 					return container.render(width);
 				},

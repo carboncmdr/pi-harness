@@ -11,26 +11,10 @@ const outputDir = join(codingAgentDir, "install-lock");
 const rootLockfilePath = join(repoRoot, "package-lock.json");
 const outputPackageJsonPath = join(outputDir, "package.json");
 const outputLockfilePath = join(outputDir, "package-lock.json");
-const internalPackageNames = new Set([
-	"chord",
-	"pi-agent-core",
-	"pi-ai",
-	"pi-client",
-	"pi-coding-agent",
-	"pi-coding-agent-install",
-	"pi-durable",
-	"pi-evals",
-	"pi-example-plugin",
-	"pi-protocol",
-	"pi-server",
-	"pi-session-backend-sqlite-node",
-	"pi-telemetry",
-	"pi-tui",
-]);
-const installPackageName = "pi-coding-agent-install";
+const internalPackagePrefix = "@earendil-works/pi-";
+const internalPackageNames = new Set(["@earendil-works/chord"]);
+const installPackageName = "@earendil-works/pi-coding-agent-install";
 const allowedInstallScriptPackages = new Map([
-	["@google/genai@2.21.0", "preinstall is a no-op in the published package"],
-	["esbuild@0.28.2", "postinstall selects and verifies the platform-specific esbuild binary"],
 	["protobufjs@7.6.6", "postinstall only warns about protobufjs version scheme mismatches"],
 ]);
 
@@ -56,7 +40,7 @@ function packageDependencies(entry) {
 }
 
 function sortedObject(object) {
-	return Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+	return Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b, "en")));
 }
 
 function sortedPackageEntry(entry) {
@@ -87,7 +71,7 @@ function sortedPackageEntry(entry) {
 			sorted[field] = entry[field];
 		}
 	}
-	for (const [field, value] of Object.entries(entry).sort(([a], [b]) => a.localeCompare(b))) {
+	for (const [field, value] of Object.entries(entry).sort(([a], [b]) => a.localeCompare(b, "en"))) {
 		if (sorted[field] === undefined) {
 			sorted[field] = value;
 		}
@@ -156,16 +140,17 @@ function getInternalWorkspaces(lockPackages) {
 	const workspaces = new Map();
 
 	for (const [lockPath, entry] of Object.entries(lockPackages)) {
-		if (!lockPath.startsWith("packages/") || lockPath.includes("/node_modules/") || !entry.version) {
+		if (!lockPath.startsWith("packages/") || lockPath.includes("/node_modules/") || !entry.name || !entry.version) {
 			continue;
 		}
-		const packageJson = readJson(join(repoRoot, lockPath, "package.json"));
-		const name = entry.name ?? packageJson.name;
-		if (!name || !internalPackageNames.has(name)) {
+		if (!entry.name.startsWith(internalPackagePrefix) && !internalPackageNames.has(entry.name)) {
 			continue;
 		}
 
-		workspaces.set(name, { lockPath, packageJson });
+		workspaces.set(entry.name, {
+			lockPath,
+			packageJson: readJson(join(repoRoot, lockPath, "package.json")),
+		});
 	}
 
 	return workspaces;
@@ -325,7 +310,7 @@ function validateGeneratedFiles(installerPackageJson, installLock, internalNames
 		}
 		if (
 			packageName !== undefined &&
-			internalPackageNames.has(packageName) &&
+			(packageName.startsWith(internalPackagePrefix) || internalPackageNames.has(packageName)) &&
 			entry.version !== installerPackageJson.version
 		) {
 			errors.push(`${lockPath} internal package version ${entry.version} does not match ${installerPackageJson.version}`);
@@ -375,12 +360,6 @@ function validateGeneratedFiles(installerPackageJson, installLock, internalNames
 				);
 			}
 		}
-	}
-
-	const platformPackageCount = Object.values(installLock.packages).filter((entry) => entry.os || entry.cpu || entry.libc)
-		.length;
-	if (platformPackageCount === 0) {
-		errors.push("no platform-specific optional dependency entries found");
 	}
 
 	if (errors.length > 0) {

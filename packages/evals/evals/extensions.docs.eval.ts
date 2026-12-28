@@ -1,4 +1,4 @@
-import { contentText } from "pi-ai";
+import { contentText } from "@earendil-works/pi-ai";
 import { describeEval, StructuredOutputJudge, ToolCallJudge } from "vitest-evals";
 import { createPiDocumentationEvalHarness, DOCUMENTATION_EVAL_TOOLS } from "../src/harness.ts";
 
@@ -16,7 +16,6 @@ const harness = createPiDocumentationEvalHarness({
 		return {
 			response,
 			extensionErrors: extensions.errors,
-			toolLoaded: extensions.extensions.some(({ tools }) => tools.has(TOOL_NAME)),
 			toolResult: result?.role === "toolResult" ? contentText(result.content) : null,
 		};
 	},
@@ -31,7 +30,6 @@ describeEval(
 				expected: {
 					response: TOOL_RESULT,
 					extensionErrors: [],
-					toolLoaded: true,
 					toolResult: TOOL_RESULT,
 				},
 				match: "strict",

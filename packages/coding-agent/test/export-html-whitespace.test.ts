@@ -1,5 +1,5 @@
+import type { Component } from "@earendil-works/pi-tui";
 import { readFileSync } from "fs";
-import type { Component } from "pi-tui";
 import { describe, expect, it } from "vitest";
 import { ansiLinesToHtml } from "../src/core/export-html/ansi-to-html.ts";
 import { createToolHtmlRenderer } from "../src/core/export-html/tool-renderer.ts";
@@ -22,7 +22,10 @@ describe("export HTML tool output whitespace", () => {
 	});
 
 	it("trims TUI spacing lines from custom tool result HTML", () => {
-		const component: Component = { render: () => ["", "\u001b[31mone\u001b[0m", "two", ""], invalidate: () => {} };
+		const component: Component = {
+			render: () => ["", "\u001b[31mone\u001b[0m", "two", "\u001b[0m\u001b]8;;\u0007"],
+			invalidate: () => {},
+		};
 		const tool = {
 			name: "custom",
 			label: "custom",
@@ -30,7 +33,7 @@ describe("export HTML tool output whitespace", () => {
 			renderResult: () => component,
 		} as unknown as ToolDefinition;
 		const renderer = createToolHtmlRenderer({
-			getToolDefinition: () => tool,
+			getToolRenderers: () => tool,
 			theme: {} as Theme,
 			cwd: "/tmp",
 		});

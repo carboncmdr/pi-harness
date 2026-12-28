@@ -5,8 +5,8 @@ import { chmod, chown, lstat, mkdir, mkdtemp, readdir, readFile, rm, writeFile }
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { performance } from "node:perf_hooks";
-import { contentText, InMemoryCredentialStore } from "pi-ai";
-import { getCurrentSystemPrompt } from "pi-ai/utils/transcript";
+import { contentText, InMemoryCredentialStore } from "@earendil-works/pi-ai";
+import { getCurrentSystemPrompt } from "@earendil-works/pi-ai/utils/transcript";
 import {
 	type AgentSession,
 	type CreateAgentSessionOptions,
@@ -17,7 +17,7 @@ import {
 	ModelRuntime,
 	readStoredCredential,
 	SessionManager,
-} from "pi-coding-agent";
+} from "@earendil-works/pi-coding-agent";
 import {
 	attachHarnessRunToError,
 	createHarness,
@@ -53,6 +53,8 @@ export type PiCodingAgentHarnessOptions = {
 	noTools?: CreateAgentSessionOptions["noTools"];
 	tools?: CreateAgentSessionOptions["tools"];
 	customTools?: CreateAgentSessionOptions["customTools"];
+	/** Extensions to load, such as pi's built-in `codemode`; an isolated run loads no others. */
+	extensions?: readonly InlineExtension[];
 	workspaceFiles?: Readonly<Record<string, string>>;
 	transformSystemPrompt?: (defaultPrompt: string) => string;
 	expectedPiDocumentation?: boolean;
@@ -284,7 +286,7 @@ async function runPiCodingAgent<TOutput extends JsonValue>(
 	const workspace = join(root, "workspace");
 	const isolatedHome = join(root, "home");
 	const agentDir = join(isolatedHome, ".pi", "agent");
-	const extensionFactories: InlineExtension[] = [];
+	const extensionFactories: InlineExtension[] = [...(options.extensions ?? [])];
 	let forcedSystemPrompt: string | undefined;
 	if (options.transformSystemPrompt) {
 		const transform = options.transformSystemPrompt;

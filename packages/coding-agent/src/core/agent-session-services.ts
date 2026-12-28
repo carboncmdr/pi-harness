@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import type { ThinkingLevel } from "pi-agent-core";
-import type { Model } from "pi-ai";
+import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { Model } from "@earendil-works/pi-ai";
 import { getAgentDir } from "../config.ts";
 import { resolvePath } from "../utils/paths.ts";
 import type { SessionStartEvent, ToolDefinition } from "./extensions/index.ts";
@@ -23,17 +23,8 @@ import { SettingsManager } from "./settings-manager.ts";
  * errors should abort startup.
  */
 export interface AgentSessionRuntimeDiagnostic {
-	type: "info" | "warning" | "error";
+	type: "info" | "warning" | "error" | "extensionLoadFailure";
 	message: string;
-	/**
-	 * Set when the diagnostic reports an extension that failed to load.
-	 *
-	 * The extension was skipped, everything else still works, so this is not a
-	 * fatal startup error: the app layer keeps running and lets the user decide
-	 * (`--strict-extensions` restores exit-on-error). Without this flag, a single
-	 * broken optional extension would take down the whole CLI (#49).
-	 */
-	extensionLoadFailure?: boolean;
 }
 
 /**
@@ -188,7 +179,25 @@ export async function createAgentSessionServices(
 		}
 	}
 	extensionsResult.runtime.pendingNativeProviderRegistrations = [];
+	for (const { definition, extensionPath } of extensionsResult.runtime.pendingVirtualModelRegistrations) {
+		try {
+			modelRuntime.registerVirtualModel(definition);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			diagnostics.push({
+				type: "error",
+				message: `Extension "${extensionPath}" error: ${message}`,
+			});
+		}
+	}
+	extensionsResult.runtime.pendingVirtualModelRegistrations = [];
 	await modelRuntime.refresh({ allowNetwork: false });
+	// A warning, like invalid settings: the runtime keeps working without the file's models, and an error would
+	// make the CLI exit.
+	const modelsJsonError = modelRuntime.getError();
+	if (modelsJsonError) {
+		diagnostics.push({ type: "warning", message: `models.json error: ${modelsJsonError}` });
+	}
 	diagnostics.push(...applyExtensionFlagValues(resourceLoader, options.extensionFlagValues));
 
 	return {

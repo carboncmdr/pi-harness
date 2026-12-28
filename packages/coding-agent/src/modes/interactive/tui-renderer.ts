@@ -1,5 +1,5 @@
-import type { CursorStyle, Terminal } from "pi-tui";
-import { ProcessTerminal, type TUI, TuiAltScreen, TuiMainScreen } from "pi-tui";
+import type { Terminal, WheelScrollLines } from "@earendil-works/pi-tui";
+import { ProcessTerminal, type TUI, TuiAltScreen, TuiMainScreen } from "@earendil-works/pi-tui";
 import { copyToClipboard } from "../../utils/clipboard.ts";
 import { openBrowser } from "../../utils/open-browser.ts";
 import { keyDisplayText } from "./components/keybinding-hints.ts";
@@ -8,12 +8,13 @@ import { theme } from "./theme/theme.ts";
 export interface InteractiveTuiOptions {
 	readonly tuiMode: "regular" | "fullscreen";
 	readonly showHardwareCursor: boolean;
-	readonly cursorStyle: CursorStyle;
+	readonly cursorStyle?: "block" | "hardware";
 	readonly cursorColor?: string;
 	readonly logDirectory: string;
 	readonly terminal?: Terminal;
 	readonly onRightClickPaste?: () => void;
 	readonly fullscreenCopyOnSelect?: boolean;
+	readonly fullscreenWheelScrollLines?: WheelScrollLines;
 }
 
 /** Composition root shared by coding-agent presentations. */
@@ -46,6 +47,7 @@ function createTui(options: InteractiveTuiOptions): TuiMainScreen | TuiAltScreen
 				openUrl: openBrowser,
 				onRightClickPaste: options.onRightClickPaste,
 				copyOnSelect: options.fullscreenCopyOnSelect,
+				wheelScrollLines: options.fullscreenWheelScrollLines ?? "auto",
 				copySelection: async (text) => {
 					try {
 						await copyToClipboard(text);
