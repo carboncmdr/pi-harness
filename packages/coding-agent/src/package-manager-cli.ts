@@ -762,7 +762,7 @@ async function runSelfUpdate(command: SelfUpdateCommand): Promise<void> {
 
 /** Run the user-configured self-update command, then report the version installed on disk. */
 async function runConfiguredSelfUpdate(argv: string[], plan: SelfUpdatePlan): Promise<void> {
-	const command = makeConfiguredSelfUpdateCommand(argv, plan);
+	const command = makeConfiguredSelfUpdateCommand(argv, { packageName: PACKAGE_NAME, version: plan.version });
 	try {
 		await runSelfUpdate(command);
 	} catch (error: unknown) {

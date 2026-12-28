@@ -878,7 +878,6 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			...services.diagnostics,
 			...collectSettingsDiagnostics(settingsManager),
 			...resourceLoader.getExtensions().errors.map(({ path, error }) => ({
-				type: "error" as const,
 				message: `Failed to load extension "${path}": ${error}`,
 				type: "extensionLoadFailure" as const,
 			})),
