@@ -989,9 +989,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	const hasRuntimeErrors = runtime.diagnostics.some((diagnostic) => diagnostic.type === "error");
 	// An extension that fails to load is skipped and reported, not fatal: one broken optional extension must not make
 	// every invocation (interactive, -p, cron) unusable. --strict-extensions restores the exit-on-error behavior.
-	const extensionLoadFailures = runtime.diagnostics.filter(
-		(diagnostic) => diagnostic.type === "extensionLoadFailure",
-	);
+	const extensionLoadFailures = runtime.diagnostics.filter((diagnostic) => diagnostic.type === "extensionLoadFailure");
 	const fatalExtensionFailures = parsed.strictExtensions && extensionLoadFailures.length > 0;
 
 	// Read piped stdin content (if any) - skip for RPC mode which uses stdin for JSON-RPC

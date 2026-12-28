@@ -31,28 +31,34 @@ function createTui(options: InteractiveTuiOptions): TuiMainScreen | TuiAltScreen
 	const terminal = options.terminal ?? new ProcessTerminal();
 	if (options.tuiMode === "fullscreen") {
 		const styleSearchMatch = (text: string) => theme.bg("searchMatchBg", theme.fg("searchMatchText", text));
-		return new TuiAltScreen(terminal, options.showHardwareCursor, options.logDirectory, {
-			searchMatchStyle: (text) => theme.underline(styleSearchMatch(text)),
-			searchCurrentMatchStyle: (text) => theme.bold(theme.inverse(styleSearchMatch(text))),
-			searchNavigationButtonStyle: (text, hovered) => (hovered ? theme.underline(text) : text),
-			scrollToEndIndicator: () => {
-				const shortcut = keyDisplayText("tui.altScreen.bottom");
-				const label = ` ↓ Jump to latest message${shortcut ? ` · ${shortcut}` : ""} `;
-				return theme.bg("selectedBg", theme.fg("text", label));
+		return new TuiAltScreen(
+			terminal,
+			options.showHardwareCursor,
+			options.logDirectory,
+			{
+				searchMatchStyle: (text) => theme.underline(styleSearchMatch(text)),
+				searchCurrentMatchStyle: (text) => theme.bold(theme.inverse(styleSearchMatch(text))),
+				searchNavigationButtonStyle: (text, hovered) => (hovered ? theme.underline(text) : text),
+				scrollToEndIndicator: () => {
+					const shortcut = keyDisplayText("tui.altScreen.bottom");
+					const label = ` ↓ Jump to latest message${shortcut ? ` · ${shortcut}` : ""} `;
+					return theme.bg("selectedBg", theme.fg("text", label));
+				},
+				openUrl: openBrowser,
+				onRightClickPaste: options.onRightClickPaste,
+				copyOnSelect: options.fullscreenCopyOnSelect,
+				wheelScrollLines: options.fullscreenWheelScrollLines ?? "auto",
+				copySelection: async (text) => {
+					try {
+						await copyToClipboard(text);
+						return true;
+					} catch (error) {
+						return error instanceof Error ? error.message : String(error);
+					}
+				},
 			},
-			openUrl: openBrowser,
-			onRightClickPaste: options.onRightClickPaste,
-			copyOnSelect: options.fullscreenCopyOnSelect,
-			wheelScrollLines: options.fullscreenWheelScrollLines ?? "auto",
-			copySelection: async (text) => {
-				try {
-					await copyToClipboard(text);
-					return true;
-				} catch (error) {
-					return error instanceof Error ? error.message : String(error);
-				}
-			},
-		}, options.cursorStyle);
+			options.cursorStyle,
+		);
 	}
 	return new TuiMainScreen(terminal, options.showHardwareCursor, options.logDirectory, options.cursorStyle);
 }

@@ -423,7 +423,8 @@ export const SettingsSchema = Type.Object(
 		),
 		cursorColor: Type.Optional(
 			Type.String({
-				description: 'Cursor color override for the hardware cursor, e.g. "#00ff00"; unset keeps the terminal color.',
+				description:
+					'Cursor color override for the hardware cursor, e.g. "#00ff00"; unset keeps the terminal color.',
 			}),
 		),
 		markdown: Type.Optional(MarkdownSettingsSchema),

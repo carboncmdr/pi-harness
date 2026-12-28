@@ -1,6 +1,11 @@
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { Model } from "@earendil-works/pi-ai";
-import { normalizeCursorColor, type ScrollViewScrollbar, type TerminalCapabilities, type WheelScrollLines } from "@earendil-works/pi-tui";
+import {
+	normalizeCursorColor,
+	type ScrollViewScrollbar,
+	type TerminalCapabilities,
+	type WheelScrollLines,
+} from "@earendil-works/pi-tui";
 import { randomUUID } from "crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";

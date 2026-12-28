@@ -904,12 +904,7 @@ export abstract class TuiBase extends Container implements TUI {
 	}
 	private overlayFocusRestore: OverlayFocusRestoreState = { status: "inactive" };
 
-	constructor(
-		terminal: Terminal,
-		showHardwareCursor?: boolean,
-		logDirectory?: string,
-		cursorStyle?: CursorStyle,
-	) {
+	constructor(terminal: Terminal, showHardwareCursor?: boolean, logDirectory?: string, cursorStyle?: CursorStyle) {
 		super();
 		this.terminal = terminal;
 		this.logDirectory = logDirectory;
